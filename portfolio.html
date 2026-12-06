@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NoaMark Portfolio</title>
-<meta name="description" content="Live results from the accounts behind NoaMark and Luxe' Haven.">
+<meta name="description" content="NoaMark's live results and the businesses registered on NoaMark.">
 <style>
   :root {
     --bg-dark: #0a1710;
@@ -63,15 +63,31 @@
   .pf-biz h2 { font-size: 26px; color: var(--white); margin: 0 0 6px; text-align: center; }
   .pf-biz h2 .g { color: var(--green); }
   .pf-biz-sub { color: var(--muted); font-size: 14px; text-align: center; margin: 0 0 28px; }
-  .pf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid rgba(255,255,255,0.12); }
+  .pf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0; border-top: 1px solid rgba(255,255,255,0.12); }
   .pf-card { padding: 26px 20px 28px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.12); }
-  .pf-card + .pf-card { border-left: 1px dotted rgba(255,255,255,0.22); }
-  .pf-logo-img { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(110,231,160,0.45); background: #fff; display: block; margin: 0 auto 14px; }
+  .pf-card .mf-av.pf-av { width: 76px; height: 76px; font-size: 24px; margin: 0 auto 14px; }
+  .pf-main { text-align: center; padding: 38px 20px 34px; border-top: 1px solid rgba(255,255,255,0.12); }
+  .pf-main .mf-av.pf-av-lg { width: 124px; height: 124px; font-size: 42px; margin: 0 auto 18px; border-width: 2px; }
+  .pf-main h3 { margin: 0 0 8px; color: var(--white); font-size: 32px; letter-spacing: -0.01em; }
+  .pf-main p { margin: 0 auto 14px; max-width: 520px; color: var(--muted); font-size: 15.5px; line-height: 1.6; }
+  .pf-main a.pf-visit { color: var(--green-light); font-size: 15px; font-weight: 700; }
+  .pf-sub-h { text-align: center; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; margin: 8px 0 14px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.12); }
+  .pf-small-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 18px; }
+  .pf-mini { display: flex; align-items: center; gap: 10px; padding: 8px 6px; min-width: 0; color: inherit; }
+  .pf-mini .mf-av { flex: none; width: 38px; height: 38px; font-size: 13px; }
+  .pf-mini b { color: var(--white); font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  a.pf-mini:hover b { color: var(--green-light); }
+  .pf-none { text-align: center; color: var(--muted); font-size: 13px; margin: 0; }
+  .pf-add { text-align: center; font-size: 13px; color: var(--muted); margin: 18px 0 0; }
+  .pf-add a { color: var(--green-light); font-weight: 700; }
+  .pf-card .pf-res { font-size: 13.5px; color: var(--muted); }
+  .pf-card .pf-res .pill { font-size: 14px; margin-right: 4px; }
+  a.pf-card-link { display: block; color: inherit; }
+  a.pf-card-link:hover h3 { color: var(--green-light); }
   .pf-more { width: 76px; height: 76px; border-radius: 50%; border: 1px dashed rgba(110,231,160,0.5); color: var(--green-light); display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 0 auto 14px; }
   .pf-card h3 { margin: 0 0 6px; color: var(--white); font-size: 18px; }
   .pf-card p { margin: 0 0 10px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
   .pf-card a.pf-visit { color: var(--green-light); font-size: 13.5px; font-weight: 700; }
-  @media (max-width: 720px) { .pf-grid { grid-template-columns: 1fr; } .pf-card + .pf-card { border-left: 0; } }
 
   .pf-list { background: var(--bg-dark); padding: 40px 32px 72px; }
   .pf-list-inner { max-width: 760px; margin: 0 auto; text-align: center; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 44px; }
@@ -246,37 +262,20 @@
   <div class="pf-inner">
     <div class="pf-content">
       <p class="pf-kicker">NOAMARK &bull; PORTFOLIO</p>
-      <h1 class="pf-title">Our<br><span class="grad">Portfolio</span></h1>
-      <p class="pf-sub">Live results from the accounts behind our businesses</p>
-      <p class="pf-lede">NoaMark and Luxe' Haven, side by side. Real numbers, updated automatically.</p>
+      <h1 class="pf-title">NoaMark<br><span class="grad">Portfolio</span></h1>
+      <p class="pf-sub">Live results from NoaMark, and the businesses on it</p>
+      <p class="pf-lede">NoaMark's own live results, plus every business registered on NoaMark. Real numbers, updated automatically.</p>
       <a href="#maya-fund" class="pf-cta">See live results &rarr;</a>
     </div>
   </div>
 </div>
 
-<!-- ===== THE BUSINESSES ===== -->
+<!-- ===== THE BUSINESSES (built from the live accounts, nothing hard-coded) ===== -->
 <div class="pf-biz">
   <div class="pf-biz-inner">
-    <h2>The businesses <span class="g">in the portfolio</span></h2>
-    <p class="pf-biz-sub">Each business has its own account and its own results below.</p>
-    <div class="pf-grid">
-      <div class="pf-card">
-        <img class="pf-logo-img" src="/maya-noamark.jpg" alt="NoaMark logo" onerror="this.style.display='none'">
-        <h3>NoaMark</h3>
-        <p>A local business discovery, directory and marketplace platform.</p>
-        <a class="pf-visit" href="https://noamark.com/">Visit noamark.com &rarr;</a>
-      </div>
-      <div class="pf-card">
-        <img class="pf-logo-img" src="/maya-luxehaven.jpg" alt="Luxe' Haven logo" onerror="this.style.display='none'">
-        <h3>Luxe' Haven</h3>
-        <p>A business in the NoaMark portfolio.</p>
-      </div>
-      <div class="pf-card">
-        <div class="pf-more">+</div>
-        <h3>More to come</h3>
-        <p>More businesses will be added over time.</p>
-      </div>
-    </div>
+    <h2>NoaMark <span class="g">and its businesses</span></h2>
+    <p class="pf-biz-sub">NoaMark is the platform at the centre. The businesses registered on it are listed underneath.</p>
+    <div id="pfBizGrid"></div>
   </div>
 </div>
 
@@ -503,7 +502,7 @@
     });
     items = items.slice(0, 8);
     if (!items.length) return '';
-    return '<div class="mf-news"><div class="mf-news-h">Portfolio news</div>' + items.map(function (it) {
+    return '<div class="mf-news"><div class="mf-news-h">News</div>' + items.map(function (it) {
       return '<div class="mf-ni">' + avatar(it.a) + '<div class="mf-nb"><div class="mf-tags">' + tagsHTML(it.a) + '</div>' +
         '<div class="mf-hl">' + it.html + '</div>' +
         '<div class="mf-by">' + esc(dname(it.a)) + (upd(it.a) ? ' &middot; ' + upd(it.a) : '') + '</div></div></div>';
@@ -557,6 +556,46 @@
       '<div class="mf-panel" id="mf-panel-' + i + '" hidden>' + detailHTML(a, i) + '</div></div>';
   }
 
+  // Business cards. NoaMark is the portfolio itself (live results below are its own account only).
+  // Every other card is a business registered on NoaMark (approved listings), name and logo only.
+  var NOA = null, BIZ = [], bizGrid = document.getElementById('pfBizGrid');
+  function url(u) { u = String(u || ''); return /^(https?:\/\/|\/)/.test(u) ? u.replace(/["<>\s]/g, encodeURIComponent) : ''; }
+  function bizAv(name, logo, cls) {
+    var l = url(logo);
+    return '<span class="mf-av ' + (cls || '') + '"><span>' + esc(initials(name)) + '</span>' +
+      (l ? '<img src="' + l + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>';
+  }
+  // NoaMark big (the capital of the portfolio), the registered businesses small underneath
+  function renderBiz() {
+    if (!bizGrid) return;
+    var h = '<div class="pf-main">' + bizAv('NoaMark', (NOA && NOA.photo) || '/maya-noamark.jpg', 'pf-av-lg') + '<h3>NoaMark</h3>' +
+      '<p>A local business discovery, directory and marketplace platform.</p>' +
+      '<a class="pf-visit" href="https://noamark.com/">Visit noamark.com &rarr;</a></div>' +
+      '<div class="pf-sub-h">BUSINESSES ON NOAMARK</div>';
+    if (BIZ.length) {
+      h += '<div class="pf-small-grid">' + BIZ.map(function (b) {
+        return '<a class="pf-mini" href="https://noamark.com/#marketplace/profile/' + encodeURIComponent(b.id) + '">' + bizAv(b.name, b.logo_url) + '<b>' + esc(b.name) + '</b></a>';
+      }).join('') + '</div>';
+    } else {
+      h += '<p class="pf-none">Businesses appear here as they register on NoaMark.</p>';
+    }
+    h += '<p class="pf-add">Want your business here? <a href="#list-your-business">Create a business account</a></p>';
+    bizGrid.innerHTML = h;
+  }
+  async function loadBusinesses() {
+    try {
+      var r = await fetch('https://nfafmsuwxkkcrubinera.supabase.co/rest/v1/listings?select=id,name,logo_url&status=eq.approved&order=created_at.desc&limit=100', {
+        headers: { apikey: 'sb_publishable_1jDWKNHf9gfi68w9A2jfLw_v-a9wyLf' }
+      });
+      if (!r.ok) throw new Error('bad status');
+      var rows = await r.json();
+      BIZ = (Array.isArray(rows) ? rows : []).filter(function (b) { return b && b.name && !/^\s*noamark\s*$/i.test(b.name); });
+    } catch (e) { BIZ = []; }
+    renderBiz();
+  }
+  renderBiz();
+  loadBusinesses();
+
   var ACC = [];
   function drawAll() {
     var hosts = document.querySelectorAll('#fundBody .mf-chart-host');
@@ -583,7 +622,12 @@
       if (!res.ok) throw new Error('bad status');
       var d = await res.json();
       if (!d || !d.periods) throw new Error('bad data');
-      var list = (d.accounts && d.accounts.length) ? d.accounts.slice() : [d];
+      var all0 = (d.accounts && d.accounts.length) ? d.accounts.slice() : [d];
+      // numbers and graphs are for NoaMark's own account only
+      var list = all0.filter(function (a) { return /noamark/i.test(dname(a)); });
+      if (!list.length && all0.length === 1) list = all0;
+      if (!list.length) throw new Error('no NoaMark account');
+      NOA = list[0]; renderBiz();
       // best result first: ranked by the percentage since the start (fair across dollars and rands);
       // accounts without a percentage go last
       list.sort(function (x, y) {
