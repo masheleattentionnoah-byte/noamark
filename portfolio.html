@@ -71,7 +71,7 @@
   .pf-main h3 { margin: 0 0 8px; color: var(--white); font-size: 32px; letter-spacing: -0.01em; }
   .pf-main p { margin: 0 auto 14px; max-width: 520px; color: var(--muted); font-size: 15.5px; line-height: 1.6; }
   .pf-main a.pf-visit { color: var(--green-light); font-size: 15px; font-weight: 700; }
-  .pf-sub-h { text-align: center; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; margin: 8px 0 14px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.12); }
+  .pf-sub-h { margin: 8px 0 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.12); }
   .pf-small-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 18px; }
   .pf-mini { display: flex; align-items: center; gap: 10px; padding: 8px 6px; min-width: 0; color: inherit; }
   .pf-mini .mf-av { flex: none; width: 38px; height: 38px; font-size: 13px; }
@@ -273,8 +273,7 @@
 <!-- ===== THE BUSINESSES (built from the live accounts, nothing hard-coded) ===== -->
 <div class="pf-biz">
   <div class="pf-biz-inner">
-    <h2>NoaMark <span class="g">and its businesses</span></h2>
-    <p class="pf-biz-sub">NoaMark is the platform at the centre. The businesses registered on it are listed underneath.</p>
+    <h2>NoaMark <span class="g">portfolio</span></h2>
     <div id="pfBizGrid"></div>
   </div>
 </div>
@@ -571,7 +570,7 @@
     var h = '<div class="pf-main">' + bizAv('NoaMark', (NOA && NOA.photo) || '/maya-noamark.jpg', 'pf-av-lg') + '<h3>NoaMark</h3>' +
       '<p>A local business discovery, directory and marketplace platform.</p>' +
       '<a class="pf-visit" href="https://noamark.com/">Visit noamark.com &rarr;</a></div>' +
-      '<div class="pf-sub-h">BUSINESSES ON NOAMARK</div>';
+      '<div class="pf-sub-h"></div>';
     if (BIZ.length) {
       h += '<div class="pf-small-grid">' + BIZ.map(function (b) {
         return '<a class="pf-mini" href="https://noamark.com/#marketplace/profile/' + encodeURIComponent(b.id) + '">' + bizAv(b.name, b.logo_url) + '<b>' + esc(b.name) + '</b></a>';
