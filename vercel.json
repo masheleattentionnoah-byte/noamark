@@ -1,9 +1,10 @@
 {
   "rewrites": [
     { "source": "/api/claude", "destination": "/api/claude" },
-    { "source": "/portfolio", "destination": "/noamark-ai-agent.html" },
-    { "source": "/maya-ai-agent", "destination": "/noamark-ai-agent.html" },
-    { "source": "/maya", "destination": "/noamark-ai-agent.html" },
+    { "source": "/portfolio", "destination": "/portfolio.html" },
+    { "source": "/noamark-ai-agent.html", "destination": "/portfolio.html" },
+    { "source": "/maya-ai-agent", "destination": "/portfolio.html" },
+    { "source": "/maya", "destination": "/portfolio.html" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "crons": [
