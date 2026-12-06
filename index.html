@@ -9179,6 +9179,23 @@ document.addEventListener('DOMContentLoaded',()=>{
   // Keeps body hidden (nm-anti-flash) until profile renders, preventing marketplace hero flash.
   if(_isProfileReload) {
     const _tryRestoreProfile = (attempts) => {
+      // Guests must sign in before any business details show. This covers links that
+      // open straight on a profile (for example from the noamark.com/portfolio page),
+      // which used to skip the sign-in gate that normal clicks inside the site go through.
+      if(!currentUser) {
+        const _pv = document.getElementById('mkt-profile-view');
+        const _mv = document.getElementById('mkt-main-view');
+        if(_pv) _pv.style.display = 'none';
+        if(_mv) _mv.style.display = 'block';
+        if(_searchHero) _searchHero.style.display = '';
+        if(_catNav)     _catNav.style.display     = '';
+        if(_sortBar)    _sortBar.style.display    = '';
+        history.replaceState({ nmPage: 'marketplace', nmView: 'main' }, '', '#marketplace');
+        const _af = document.getElementById('nm-anti-flash');
+        if(_af) _af.remove();
+        openGate(hashBizId);
+        return;
+      }
       if(LISTINGS.length > 0) {
         // Profile data available — render the profile, THEN reveal the page
         window._nmSupressHistoryPush = true;
