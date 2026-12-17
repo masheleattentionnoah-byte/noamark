@@ -14955,7 +14955,11 @@ function showAdminDashboard() {
   });
   async function loadNumbers() {
     try {
-      var res = await fetch('/api/netcash-notify?action=fund');
+      // owner-only feed (real money amounts): needs the admin session token
+      var tok = (typeof nmAdminToken !== 'undefined' && nmAdminToken) || '';
+      if (!tok) { try { tok = sessionStorage.getItem('nm_admin_token') || ''; } catch (e2) {} }
+      var res = await fetch('/api/netcash-notify?action=fund-admin', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
+      if (res.status === 401) { var e401 = new Error('expired'); e401.expired = true; throw e401; }
       if (!res.ok) throw new Error('bad status');
       var d = await res.json();
       if (!d || !d.periods) throw new Error('bad data');
@@ -14966,7 +14970,7 @@ function showAdminDashboard() {
       showAccount(Math.min(SEL, ACCS.length - 1));
     } catch (e) {
       ['all', 'today', 'week', 'month'].forEach(function (k) { var v = el('pfo-' + k); if (v) v.textContent = '\u2014'; });
-      var ch = el('pfo-chart'); if (ch) ch.innerHTML = '<div class="pfo-err">Live numbers are unavailable right now. Tap Refresh to try again.</div>';
+      var ch = el('pfo-chart'); if (ch) ch.innerHTML = '<div class="pfo-err">' + (e && e.expired ? 'Your admin session has expired. Sign out and sign in again to see the numbers.' : 'Live numbers are unavailable right now. Tap Refresh to try again.') + '</div>';
       var bx = el('pfo-accts'); if (bx) bx.innerHTML = '<div class="pfo-err">Could not load the accounts.</div>';
     }
   }
