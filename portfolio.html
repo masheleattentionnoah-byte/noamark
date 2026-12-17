@@ -343,8 +343,8 @@
     var cl = p.amount < 0 ? ' neg' : (p.amount === 0 ? ' flat' : '');
     return '<div class="fund-card' + cl + '">' +
       '<div class="fund-label">' + label + '</div>' +
-      '<div class="fund-amt">' + signed(p.amount, cur) + '</div>' +
-      '<div class="fund-pct">' + (pill(p) || '&nbsp;') + '</div></div>';
+      '<div class="fund-amt">' + (p.pct != null ? sp(p.pct) : '&mdash;') + '</div>' +
+      '<div class="fund-pct">&nbsp;</div></div>';
   }
 
   // Result-over-time chart (money put in is NOT counted): round-number axis (1, 2, 5, 10, 20, 50...),
@@ -358,18 +358,21 @@
     for (var k = lo; k <= hi; k++) out.push(Math.round(k * step * 1e6) / 1e6);
     return out;
   }
-  function axisLabel(v, c) {
-    var a = Math.abs(v), t;
-    if (a >= 1000) t = (a / 1000).toFixed(a % 1000 === 0 ? 0 : 1).replace(/\.0$/, '') + 'K';
-    else t = a % 1 === 0 ? String(a) : a.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
-    return (v < 0 ? '-' : '') + (CUR[c] || '') + t;
+  function axisLabel(v) {
+    var a = Math.abs(v), t = a >= 10000 ? (a / 1000).toFixed(0) + 'K' : (a % 1 === 0 ? a.toLocaleString('en-GB') : a.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''));
+    return (v < 0 ? '-' : '') + t + '%';
+  }
+  // public view shows percentages only: the base the "since the start" percentage was worked out on
+  function baseOf(a) {
+    var all = a.periods.all;
+    return (all && all.pct && all.amount) ? all.amount / (all.pct / 100) : null;
   }
   function drawChart(host, d) {
-    var s = d.pnlSeries || [];
-    if (s.length < 2) { host.innerHTML = '<div class="fund-unavail">The chart appears once there is more history.</div>'; return; }
+    var s = d.pnlSeries || [], base = baseOf(d);
+    if (s.length < 2 || !base) { host.innerHTML = '<div class="fund-unavail">The chart appears once there is more history.</div>'; return; }
     var c = d.currency, W = Math.max(280, Math.round(host.clientWidth || 320)), H = 250;
     var pl = 56, pr = 14, pt = 16, pb = 30;
-    var vals = s.map(function (p) { return p.pnl; });
+    var vals = s.map(function (p) { return p.pnl / base * 100; });
     var ticks = niceTicks(Math.min.apply(null, vals.concat([0])), Math.max.apply(null, vals.concat([0])));
     var yLo = ticks[0], yHi = ticks[ticks.length - 1], span = (yHi - yLo) || 1;
     function X(i) { return pl + (i / (s.length - 1)) * (W - pl - pr); }
@@ -384,7 +387,7 @@
     ticks.forEach(function (v) {
       var y = Y(v).toFixed(1);
       g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" stroke="rgba(255,255,255,' + (v === 0 ? '0.4' : '0.1') + ')"' + (v === 0 ? ' stroke-dasharray="4 4"' : '') + '/>' +
-           '<text x="' + (pl - 8) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="11" fill="#9fb3a6">' + axisLabel(v, c) + '</text>';
+           '<text x="' + (pl - 8) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="11" fill="#9fb3a6">' + axisLabel(v) + '</text>';
     });
     var nx = W < 420 ? 3 : 5, xl = '';
     for (var k = 0; k < nx; k++) {
@@ -392,7 +395,7 @@
       xl += '<text x="' + X(idx).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="' + (k === 0 ? 'start' : (k === nx - 1 ? 'end' : 'middle')) + '" font-size="11" fill="#9fb3a6">' + fdate(s[idx].d) + '</text>';
     }
     var head = '<div class="mf-ch"><div class="mf-ch-t">RESULT OVER TIME</div>' +
-      '<div class="mf-ch-v"><span class="' + sg(all.amount) + '">' + signed(all.amount, c) + '</span> ' + (pill(all) || '') + '</div></div>';
+      '<div class="mf-ch-v">' + (pill(all) || '') + '</div></div>';
 
     host.innerHTML = head + '<div class="mf-svgwrap"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Result over time" style="touch-action:pan-y">' +
       g + xl + '<polygon points="' + area + '" fill="' + col + '" fill-opacity="0.16"/>' +
@@ -411,7 +414,7 @@
       var px = X(i);
       vl.setAttribute('x1', px); vl.setAttribute('x2', px); vl.style.display = '';
       hd.setAttribute('cx', px); hd.setAttribute('cy', Y(vals[i])); hd.style.display = '';
-      tip.innerHTML = '<b>' + fdate(s[i].d) + '</b> <span class="' + sg(vals[i]) + '">' + signed(vals[i], c) + '</span>';
+      tip.innerHTML = '<b>' + fdate(s[i].d) + '</b> <span class="' + sg(vals[i]) + '">' + sp(Math.round(vals[i] * 100) / 100) + '</span>';
       tip.style.display = 'block';
       tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, px - tip.offsetWidth / 2)) + 'px';
     }
@@ -426,7 +429,7 @@
     function stat(label, p) {
       var k = sg(p.amount), f = p.amount === 0 ? '' : ' mf-flash';
       return '<span class="mf-stat"><span class="mf-r1"><b>' + nm + '</b><span class="mf-pc ' + k + f + '">' + (p.pct != null ? sp(p.pct) : '') + '</span></span>' +
-        '<span class="mf-r2"><span class="' + k + '">' + signed(p.amount, c) + '</span> <i>' + label + '</i></span></span>';
+        '<span class="mf-r2"><i>' + label + '</i></span></span>';
     }
     return stat('today', a.periods.today) + stat('this week', a.periods.week) + stat('this month', a.periods.month) + stat('since the start', a.periods.all);
   }
@@ -435,7 +438,7 @@
     var news = '';
     list.forEach(function (a) { moneyHeadlines(a).forEach(function (h) { news += '<span class="mf-item"><span class="mf-seg mf-newsline"><b>NEWS</b> ' + h + '</span></span>'; }); });
     var items = list.map(tickerItem).join('') + news +
-      '<span class="mf-item"><span class="mf-seg mf-note">Accounts of the names shown &middot; not advice &middot; results can be negative &middot; past results do not predict future results</span></span>';
+      '<span class="mf-item"><span class="mf-seg mf-note">Percentages only &middot; not advice &middot; results can be negative &middot; past results do not predict future results</span></span>';
     slot.innerHTML = '<div class="mf-ticker" role="region" aria-label="Portfolio live results"><div class="mf-live"><i></i>LIVE</div>' +
       '<div class="mf-track-wrap"><div class="mf-track">' + items + items + '</div></div></div>';
     var track = slot.querySelector('.mf-track');
@@ -476,7 +479,7 @@
     return out;
   }
   function perfPhrase(a, p, when) {
-    var word = p.amount > 0 ? 'up' : 'down', val = p.pct != null ? Math.abs(p.pct).toFixed(2) + '%' : money(Math.abs(p.amount), a.currency);
+    var word = p.amount > 0 ? 'up' : 'down', val = p.pct != null ? Math.abs(p.pct).toFixed(2) + '%' : '';
     return esc(dname(a)) + ' is <span class="' + sg(p.amount) + '">' + word + ' ' + val + '</span> ' + when;
   }
   function perfHeadlines(a) {
@@ -489,7 +492,7 @@
     return out;
   }
   function tagsHTML(a) {
-    function t(label, p) { return label + ' <span class="' + sg(p.amount) + '">' + (moveWord(p) || signed(p.amount, a.currency)) + '</span>'; }
+    function t(label, p) { return label + ' <span class="' + sg(p.amount) + '">' + moveWord(p) + '</span>'; }
     return t('TODAY', a.periods.today) + ' &nbsp;' + t('WEEK', a.periods.week) + ' &nbsp;' + t('MONTH', a.periods.month);
   }
   // Static, fully visible news list (like a news feed): tags, headline, who and when
@@ -547,10 +550,8 @@
     return '<div class="mf-row"><button type="button" class="mf-rowhead" data-i="' + i + '" aria-expanded="false" aria-controls="mf-panel-' + i + '">' +
       avatar(a) + '<span class="mf-rname"><b>' + esc(dname(a)) + '</b></span>' +
       '<span class="mf-rupd">' + upd(a) + '</span>' +
-      '<span class="mf-rmain ' + cls(all) + '">' + (pill(all) || signed(all.amount, c)) +
-        '<small class="mf-amt">' + signed(all.amount, c) + ' in total</small>' +
-        (all.amount !== 0 && moveWord(all) ? '<span class="mf-m"> &middot; ' + signed(all.amount, c) + '</span>' : '') + '</span>' +
-      '<span class="mf-rmonth ' + cls(mo) + '">This month<small>' + (moveWord(mo) || signed(mo.amount, c)) + '</small></span>' +
+      '<span class="mf-rmain ' + cls(all) + '">' + (pill(all) || '') + '<small class="mf-amt">since the start</small></span>' +
+      '<span class="mf-rmonth ' + cls(mo) + '">This month<small>' + moveWord(mo) + '</small></span>' +
       '<span class="mf-rspark">' + miniSpark(a) + '</span><span class="mf-chev">&#9662;</span></button>' +
       '<div class="mf-panel" id="mf-panel-' + i + '" hidden>' + detailHTML(a, i) + '</div></div>';
   }

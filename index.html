@@ -14255,6 +14255,71 @@ bpLoad();
       .adm-card { padding:18px 14px; overflow-x:auto; }
       .adm-table { min-width:480px; }
     }
+
+    /* ══ MY PORTFOLIO (owner only, dark teal glass) ══ */
+    #adm-page-portfolio .pfo { position:relative; border-radius:22px; padding:26px; overflow:hidden; color:#e8f7f5;
+      background:radial-gradient(1100px 520px at 15% -10%, rgba(45,212,191,.28), transparent 60%),
+                 radial-gradient(900px 500px at 100% 20%, rgba(14,116,144,.35), transparent 55%),
+                 linear-gradient(160deg,#07262b 0%,#06181d 55%,#051015 100%);
+      border:1px solid rgba(94,234,212,.16); }
+    #adm-page-portfolio .pfo-top { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:22px; }
+    #adm-page-portfolio .pfo-title { font-size:26px; font-weight:700; line-height:1.1; letter-spacing:-.01em; }
+    #adm-page-portfolio .pfo-sub { font-size:12.5px; color:rgba(232,247,245,.6); margin-top:6px; }
+    #adm-page-portfolio .pfo-live { display:inline-flex; align-items:center; gap:7px; font-size:11px; font-weight:700; letter-spacing:.12em; color:#5eead4; background:rgba(94,234,212,.1); border:1px solid rgba(94,234,212,.3); padding:6px 12px; border-radius:99px; }
+    #adm-page-portfolio .pfo-live i { width:7px; height:7px; border-radius:50%; background:#5eead4; box-shadow:0 0 8px #5eead4; }
+    #adm-page-portfolio .pfo-glass { background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.12); border-radius:18px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 8px 30px rgba(0,0,0,.25); }
+    #adm-page-portfolio .pfo-hero { padding:22px; margin-bottom:14px; }
+    #adm-page-portfolio .pfo-hero-head { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
+    #adm-page-portfolio .pfo-lab { font-size:11px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:rgba(232,247,245,.55); }
+    #adm-page-portfolio .pfo-big { font-size:42px; font-weight:700; letter-spacing:-.02em; line-height:1.05; margin-top:4px; }
+    #adm-page-portfolio .pfo-kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:14px; }
+    #adm-page-portfolio .pfo-kpi { padding:18px; }
+    #adm-page-portfolio .pfo-kv { font-size:26px; font-weight:700; margin:6px 0 8px; letter-spacing:-.01em; }
+    #adm-page-portfolio .pfo-bizkpis { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:14px; }
+    #adm-page-portfolio .pfo-bizkpis .pfo-kv { font-size:34px; }
+    #adm-page-portfolio .pfo-u { color:#5eead4; } #adm-page-portfolio .pfo-d { color:#ff8f8f; } #adm-page-portfolio .pfo-f { color:#9fc5c0; }
+    #adm-page-portfolio .pfo-pill { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; }
+    #adm-page-portfolio .pfo-pill.u { background:rgba(94,234,212,.14); color:#5eead4; } #adm-page-portfolio .pfo-pill.d { background:rgba(255,143,143,.14); color:#ff8f8f; } #adm-page-portfolio .pfo-pill.f { background:rgba(255,255,255,.08); color:#9fc5c0; }
+    #adm-page-portfolio .pfo-chart { position:relative; margin-top:8px; }
+    #adm-page-portfolio .pfo-chart svg { display:block; max-width:100%; }
+    #adm-page-portfolio .pfo-tip { position:absolute; top:0; display:none; pointer-events:none; background:rgba(6,24,29,.95); border:1px solid rgba(94,234,212,.35); border-radius:8px; padding:5px 9px; font-size:12px; white-space:nowrap; }
+    #adm-page-portfolio .pfo-note { font-size:12px; color:rgba(232,247,245,.5); text-align:center; margin:12px 0 0; }
+    #adm-page-portfolio .pfo-list { padding:20px; }
+    #adm-page-portfolio .pfo-list-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    #adm-page-portfolio .pfo-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+    #adm-page-portfolio .pfo-biz { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); min-width:0; }
+    #adm-page-portfolio .pfo-av { position:relative; flex:none; width:42px; height:42px; border-radius:50%; background:linear-gradient(135deg,#0f766e,#134e4a); display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; color:#99f6e4; overflow:hidden; border:1px solid rgba(94,234,212,.35); }
+    #adm-page-portfolio .pfo-av img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#fff; }
+    #adm-page-portfolio .pfo-bn { font-size:13.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #adm-page-portfolio .pfo-bs { font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; margin-top:2px; }
+    #adm-page-portfolio .pfo-bs.live { color:#5eead4; } #adm-page-portfolio .pfo-bs.pend { color:#fcd34d; } #adm-page-portfolio .pfo-bs.other { color:#9fc5c0; }
+    #adm-page-portfolio .pfo-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+    #adm-page-portfolio .pfo-tabs:empty { display:none; }
+    #adm-page-portfolio .pfo-tab { cursor:pointer; font:inherit; font-size:12.5px; font-weight:600; color:#cfeeea; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); padding:8px 16px; border-radius:99px; transition:all .2s; }
+    #adm-page-portfolio .pfo-tab:hover { background:rgba(94,234,212,.12); }
+    #adm-page-portfolio .pfo-tab.on { color:#042f2e; background:#5eead4; border-color:#5eead4; }
+    #adm-page-portfolio .pfo-acct { display:grid; grid-template-columns:1.5fr repeat(4,1fr); gap:10px; align-items:center; padding:12px 10px; border-top:1px solid rgba(255,255,255,.08); cursor:pointer; border-radius:12px; transition:background .2s; }
+    #adm-page-portfolio .pfo-acct:first-child { border-top:0; }
+    #adm-page-portfolio .pfo-acct:hover, #adm-page-portfolio .pfo-acct.on { background:rgba(94,234,212,.07); }
+    #adm-page-portfolio .pfo-acct .nm { display:flex; align-items:center; gap:10px; min-width:0; font-weight:600; font-size:14px; }
+    #adm-page-portfolio .pfo-acct .nm span.t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #adm-page-portfolio .pfo-acct .c b { display:block; font-size:14px; }
+    #adm-page-portfolio .pfo-acct .c small { display:block; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:rgba(232,247,245,.45); margin-bottom:2px; }
+    @keyframes pfoIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+    #adm-page-portfolio.active .pfo-glass { animation:pfoIn .5s ease both; }
+    #adm-page-portfolio.active .pfo-kpis .pfo-glass:nth-child(2), #adm-page-portfolio.active .pfo-bizkpis .pfo-glass:nth-child(2) { animation-delay:.08s; }
+    #adm-page-portfolio.active .pfo-kpis .pfo-glass:nth-child(3), #adm-page-portfolio.active .pfo-bizkpis .pfo-glass:nth-child(3) { animation-delay:.16s; }
+    #adm-page-portfolio .pfo-err { text-align:center; color:rgba(232,247,245,.6); font-size:13px; padding:26px 10px; }
+    @media (max-width:720px) {
+      #adm-page-portfolio .pfo { padding:16px; border-radius:18px; }
+      #adm-page-portfolio .pfo-big { font-size:32px; }
+      #adm-page-portfolio .pfo-kpis { grid-template-columns:1fr; }
+      #adm-page-portfolio .pfo-bizkpis { gap:10px; }
+      #adm-page-portfolio .pfo-bizkpis .pfo-kv { font-size:26px; }
+      #adm-page-portfolio .pfo-grid { grid-template-columns:1fr; }
+      #adm-page-portfolio .pfo-acct { grid-template-columns:1fr 1fr; }
+      #adm-page-portfolio .pfo-acct .nm { grid-column:1 / -1; }
+    }
   </style>
 
   <div class="adm-shell">
@@ -14275,6 +14340,7 @@ bpLoad();
         <div class="adm-nav-item active" onclick="admGoPage('overview')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span class="adm-nav-label">Overview</span></div>
         <div class="adm-nav-item" onclick="admGoPage('approvals')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span><span class="adm-nav-label">Businesses</span><span class="adm-nav-badge" id="adm-pending-badge" style="display:none;">0</span><span class="adm-nav-badge" id="adm-cancel-badge" style="display:none;background:#dc2626;">0</span></div>
         <div class="adm-nav-item" onclick="admGoPage('revenue')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="adm-nav-label">Revenue</span></div>
+        <div class="adm-nav-item" onclick="admGoPage('portfolio')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.125em"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg></span><span class="adm-nav-label">My Portfolio</span></div>
         <div class="adm-nav-sec">Platform</div>
         <div class="adm-nav-item" onclick="admGoPage('users')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="adm-nav-label">Users</span></div>
         <div class="adm-nav-item" onclick="admGoPage('analytics')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span><span class="adm-nav-label">Analytics</span></div>
@@ -14370,6 +14436,58 @@ bpLoad();
               <tbody id="adm-recent-pending"><tr><td colspan="5" class="adm-empty">Loading...</td></tr></tbody>
             </table>
           </div>
+        </div>
+      </div>
+
+      <!-- ══ MY PORTFOLIO (owner only) ══ -->
+      <div class="adm-page" id="adm-page-portfolio">
+        <div class="pfo">
+          <div class="pfo-top">
+            <div>
+              <div class="pfo-title">My Portfolio</div>
+              <div class="pfo-sub" id="pfo-updated">Real numbers and your businesses</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <span class="pfo-live"><i></i>LIVE</span>
+              <button class="adm-btn-refresh" onclick="admRefreshClick(this,'admLoadPortfolio')">↻ Refresh</button>
+            </div>
+          </div>
+
+          <div class="pfo-tabs" id="pfo-tabs"></div>
+
+          <div class="pfo-glass pfo-hero">
+            <div class="pfo-hero-head">
+              <div>
+                <div class="pfo-lab">Result since we started</div>
+                <div class="pfo-big" id="pfo-all">…</div>
+              </div>
+              <div id="pfo-all-pill"></div>
+            </div>
+            <div class="pfo-chart" id="pfo-chart"></div>
+          </div>
+
+          <div class="pfo-kpis">
+            <div class="pfo-glass pfo-kpi"><div class="pfo-lab">Today</div><div class="pfo-kv" id="pfo-today">…</div><div id="pfo-today-pill"></div></div>
+            <div class="pfo-glass pfo-kpi"><div class="pfo-lab">This week</div><div class="pfo-kv" id="pfo-week">…</div><div id="pfo-week-pill"></div></div>
+            <div class="pfo-glass pfo-kpi"><div class="pfo-lab">This month</div><div class="pfo-kv" id="pfo-month">…</div><div id="pfo-month-pill"></div></div>
+          </div>
+
+          <div class="pfo-glass pfo-list" id="pfo-accts-card" style="margin-bottom:14px;">
+            <div class="pfo-list-head"><div class="pfo-lab">Accounts in your portfolio</div><div class="pfo-lab" id="pfo-accts-count"></div></div>
+            <div id="pfo-accts"></div>
+          </div>
+
+          <div class="pfo-bizkpis">
+            <div class="pfo-glass pfo-kpi"><div class="pfo-lab">Businesses</div><div class="pfo-kv" id="pfo-biz-total">…</div><div class="pfo-lab" style="text-transform:none;letter-spacing:0;">Registered on NoaMark</div></div>
+            <div class="pfo-glass pfo-kpi"><div class="pfo-lab">Live</div><div class="pfo-kv pfo-u" id="pfo-biz-live">…</div><div class="pfo-lab" style="text-transform:none;letter-spacing:0;">Approved and visible</div></div>
+            <div class="pfo-glass pfo-kpi"><div class="pfo-lab">Pending</div><div class="pfo-kv" id="pfo-biz-pend" style="color:#fcd34d;">…</div><div class="pfo-lab" style="text-transform:none;letter-spacing:0;">Waiting for approval</div></div>
+          </div>
+
+          <div class="pfo-glass pfo-list">
+            <div class="pfo-list-head"><div class="pfo-lab">Your businesses</div></div>
+            <div class="pfo-grid" id="pfo-biz-list"><div class="pfo-err">Loading…</div></div>
+          </div>
+          <p class="pfo-note">Only you can see this page, it needs your admin login. Results can be negative, and past results do not predict future results.</p>
         </div>
       </div>
 
@@ -14710,7 +14828,7 @@ function showAdminDashboard() {
   // Restore the exact admin tab (Revenue, Users, etc.) the admin was on
   // before refreshing, instead of always resetting to Overview — same
   // idea as the business portal's tab restoration.
-  const validAdmPages = ['overview','approvals','revenue','users','analytics','enquiries','resets','videos'];
+  const validAdmPages = ['overview','approvals','revenue','users','analytics','enquiries','resets','videos','portfolio'];
   const hParts = (window.location.hash || '').replace('#','').split('/');
   const restoredAdmPage = (hParts[0] === 'admin' && validAdmPages.includes(hParts[1])) ? hParts[1] : 'overview';
   // Make sure there is ALWAYS a history entry beneath the dashboard. If the admin
@@ -14729,6 +14847,160 @@ function showAdminDashboard() {
   setTimeout(()=>admGoPage(restoredAdmPage), 20);
 }
 
+
+// ──────────────────────────────────────────────────
+// MY PORTFOLIO (admin only): live fund numbers + business count
+// ──────────────────────────────────────────────────
+(function () {
+  var CUR = { USD: '$', ZAR: 'R', EUR: '\u20AC', GBP: '\u00A3' };
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var DATA = null;
+  function money(n, c) { return (n < 0 ? '-' : '') + (CUR[c] || '') + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function signed(n, c) { return (n > 0 ? '+' : '') + money(n, c); }
+  function cls(n) { return n > 0 ? 'u' : (n < 0 ? 'd' : 'f'); }
+  function pill(p) {
+    if (!p || p.pct == null) return '';
+    var n = Math.round(p.pct * 100) / 100;
+    return '<span class="pfo-pill ' + cls(n) + '">' + (n > 0 ? '+' : '') + n.toFixed(2) + '%</span>';
+  }
+  function el(id) { return document.getElementById(id); }
+  function setP(key, p, c) {
+    var v = el('pfo-' + key); if (v) { v.textContent = signed(p.amount, c); v.className = (v.className.replace(/\bpfo-[udf]\b/g, '').trim() + ' pfo-' + cls(p.amount)).trim(); }
+    var pl = el('pfo-' + key + '-pill'); if (pl) pl.innerHTML = pill(p);
+  }
+  function fdate(iso) { var q = String(iso).split('-'); return (+q[2]) + ' ' + MON[+q[1] - 1]; }
+  function ticks(min, max) {
+    var span = max - min; if (span <= 0) span = Math.abs(max) || 1;
+    var rough = span / 4, mag = Math.pow(10, Math.floor(Math.log(rough) / Math.LN10)), step = mag;
+    [1, 2, 5, 10].some(function (m) { step = m * mag; return step >= rough; });
+    var lo = Math.floor(min / step + 1e-9), hi = Math.ceil(max / step - 1e-9), out = [];
+    for (var k = lo; k <= hi; k++) out.push(Math.round(k * step * 1e6) / 1e6);
+    return out;
+  }
+  function axis(v, c) {
+    var a = Math.abs(v), t = a >= 1000 ? (a / 1000).toFixed(a % 1000 === 0 ? 0 : 1).replace(/\.0$/, '') + 'K' : (a % 1 === 0 ? String(a) : a.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''));
+    return (v < 0 ? '-' : '') + (CUR[c] || '') + t;
+  }
+  function drawChart() {
+    var host = el('pfo-chart'); if (!host || !DATA) return;
+    var s = DATA.pnlSeries || [];
+    if (s.length < 2) { host.innerHTML = '<div class="pfo-err">The chart appears once there is more history.</div>'; return; }
+    var c = DATA.currency, W = Math.max(280, Math.round(host.clientWidth || 320)), H = 250, pl = 56, pr = 12, pt = 14, pb = 28;
+    var vals = s.map(function (p) { return p.pnl; });
+    var tk = ticks(Math.min.apply(null, vals.concat([0])), Math.max.apply(null, vals.concat([0])));
+    var lo = tk[0], hi = tk[tk.length - 1], span = (hi - lo) || 1;
+    function X(i) { return pl + (i / (s.length - 1)) * (W - pl - pr); }
+    function Y(v) { return pt + ((hi - v) / span) * (H - pt - pb); }
+    var last = vals[vals.length - 1], col = last < 0 ? '#ff8f8f' : (last > 0 ? '#5eead4' : '#9fc5c0');
+    var pts = vals.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); });
+    var zy = Y(0).toFixed(1), area = pts.join(' ') + ' ' + X(s.length - 1).toFixed(1) + ',' + zy + ' ' + X(0).toFixed(1) + ',' + zy;
+    var g = '';
+    tk.forEach(function (v) {
+      var y = Y(v).toFixed(1);
+      g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" stroke="rgba(255,255,255,' + (v === 0 ? '.35' : '.08') + ')"' + (v === 0 ? ' stroke-dasharray="4 4"' : '') + '/><text x="' + (pl - 8) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="11" fill="#8fb5b0">' + axis(v, c) + '</text>';
+    });
+    var nx = W < 420 ? 3 : 5, xl = '';
+    for (var k = 0; k < nx; k++) {
+      var idx = Math.round(k * (s.length - 1) / (nx - 1));
+      xl += '<text x="' + X(idx).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + (k === 0 ? 'start' : (k === nx - 1 ? 'end' : 'middle')) + '" font-size="11" fill="#8fb5b0">' + fdate(s[idx].d) + '</text>';
+    }
+    host.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="touch-action:pan-y"><defs><linearGradient id="pfoG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".35"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
+      g + xl + '<polygon points="' + area + '" fill="url(#pfoG)"/><polyline fill="none" stroke="' + col + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 6px ' + col + ')" points="' + pts.join(' ') + '"/>' +
+      '<circle cx="' + X(s.length - 1).toFixed(1) + '" cy="' + Y(last).toFixed(1) + '" r="9" fill="' + col + '" fill-opacity=".22"/><circle cx="' + X(s.length - 1).toFixed(1) + '" cy="' + Y(last).toFixed(1) + '" r="4.5" fill="' + col + '"/>' +
+      '<line class="vl" y1="' + pt + '" y2="' + (H - pb) + '" stroke="rgba(255,255,255,.4)" style="display:none"/><circle class="hd" r="5" fill="#fff" stroke="' + col + '" stroke-width="2" style="display:none"/></svg><div class="pfo-tip"></div>';
+    var svg = host.querySelector('svg'), tip = host.querySelector('.pfo-tip'), vl = svg.querySelector('.vl'), hd = svg.querySelector('.hd');
+    function show(ev) {
+      var q = ev.touches ? ev.touches[0] : ev, r = svg.getBoundingClientRect(), x = (q.clientX - r.left) * (W / r.width);
+      var i = Math.max(0, Math.min(s.length - 1, Math.round(((x - pl) / (W - pl - pr)) * (s.length - 1)))), px = X(i);
+      vl.setAttribute('x1', px); vl.setAttribute('x2', px); vl.style.display = '';
+      hd.setAttribute('cx', px); hd.setAttribute('cy', Y(vals[i])); hd.style.display = '';
+      tip.innerHTML = '<b>' + fdate(s[i].d) + '</b> <span class="pfo-' + cls(vals[i]) + '">' + signed(vals[i], c) + '</span>';
+      tip.style.display = 'block'; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, px - tip.offsetWidth / 2)) + 'px';
+    }
+    function hide() { vl.style.display = 'none'; hd.style.display = 'none'; tip.style.display = 'none'; }
+    svg.addEventListener('mousemove', show); svg.addEventListener('mouseleave', hide);
+    svg.addEventListener('touchstart', show, { passive: true }); svg.addEventListener('touchmove', show, { passive: true }); svg.addEventListener('touchend', hide);
+  }
+  function initials(n) { var w = String(n).split(/[^A-Za-z0-9]+/).filter(Boolean); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
+  function safeUrl(u) { u = String(u || ''); return /^https?:\/\//.test(u) ? u.replace(/["<>\s]/g, encodeURIComponent) : ''; }
+
+  var ACCS = [], SEL = 0;
+  function dn(a) { return a.owner || a.name || 'Account'; }
+  function cell(label, p, c) {
+    return '<div class="c"><small>' + label + '</small><b class="pfo-' + cls(p.amount) + '">' + signed(p.amount, c) + '</b>' + pill(p) + '</div>';
+  }
+  function renderAccts() {
+    var tabs = el('pfo-tabs'), box = el('pfo-accts'), cnt = el('pfo-accts-count');
+    if (cnt) cnt.textContent = ACCS.length + (ACCS.length === 1 ? ' account' : ' accounts');
+    if (tabs) tabs.innerHTML = ACCS.length > 1 ? ACCS.map(function (a, i) { return '<button type="button" class="pfo-tab' + (i === SEL ? ' on' : '') + '" data-i="' + i + '">' + nmEscapeHtml(dn(a)) + '</button>'; }).join('') : '';
+    if (box) box.innerHTML = ACCS.map(function (a, i) {
+      var c = a.currency, P = a.periods, img = safeUrl(a.photo);
+      return '<div class="pfo-acct' + (i === SEL ? ' on' : '') + '" data-i="' + i + '"><div class="nm"><span class="pfo-av"><span>' + nmEscapeHtml(initials(dn(a))) + '</span>' + (img ? '<img src="' + img + '" alt="" onerror="this.remove()">' : '') + '</span><span class="t">' + nmEscapeHtml(dn(a)) + '</span></div>' +
+        cell('Since start', P.all, c) + cell('Today', P.today, c) + cell('Week', P.week, c) + cell('Month', P.month, c) + '</div>';
+    }).join('');
+  }
+  function showAccount(i) {
+    SEL = i; DATA = ACCS[i]; var c = DATA.currency;
+    setP('all', DATA.periods.all, c); setP('today', DATA.periods.today, c); setP('week', DATA.periods.week, c); setP('month', DATA.periods.month, c);
+    var upd = el('pfo-updated');
+    if (upd) {
+      var t = DATA.updatedAt ? new Date(DATA.updatedAt) : null;
+      upd.textContent = (t && !isNaN(t) ? 'Updated ' + (t.toDateString() === new Date().toDateString() ? 'today ' : t.getDate() + ' ' + MON[t.getMonth()] + ', ') + t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' \u00B7 ' : '') + nmEscapeHtml(dn(DATA));
+    }
+    renderAccts(); drawChart();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('#adm-page-portfolio .pfo-tab, #adm-page-portfolio .pfo-acct');
+    if (t && ACCS.length) { var i = +t.getAttribute('data-i'); if (ACCS[i]) showAccount(i); }
+  });
+  async function loadNumbers() {
+    try {
+      var res = await fetch('/api/netcash-notify?action=fund');
+      if (!res.ok) throw new Error('bad status');
+      var d = await res.json();
+      if (!d || !d.periods) throw new Error('bad data');
+      // owner view: every account in the portfolio with its real numbers, NoaMark first
+      var all = (d.accounts && d.accounts.length) ? d.accounts.slice() : [d];
+      all.sort(function (x, y) { return (/noamark/i.test(dn(y)) ? 1 : 0) - (/noamark/i.test(dn(x)) ? 1 : 0); });
+      ACCS = all;
+      showAccount(Math.min(SEL, ACCS.length - 1));
+    } catch (e) {
+      ['all', 'today', 'week', 'month'].forEach(function (k) { var v = el('pfo-' + k); if (v) v.textContent = '\u2014'; });
+      var ch = el('pfo-chart'); if (ch) ch.innerHTML = '<div class="pfo-err">Live numbers are unavailable right now. Tap Refresh to try again.</div>';
+      var bx = el('pfo-accts'); if (bx) bx.innerHTML = '<div class="pfo-err">Could not load the accounts.</div>';
+    }
+  }
+  async function loadBusinesses() {
+    var list = el('pfo-biz-list');
+    try {
+      var r = await nmSupaQuery(function () { return _supa.from('listings').select('id,name,logo_url,status,created_at').order('created_at', { ascending: false }); });
+      if (!r || r.error) throw new Error('query failed');
+      var rows = r.data || [];
+      var st = function (x) { return String(x.status || 'pending').toLowerCase(); };
+      var live = rows.filter(function (x) { return st(x) === 'approved'; }).length;
+      var pend = rows.filter(function (x) { return st(x) === 'pending'; }).length;
+      el('pfo-biz-total').textContent = rows.length; el('pfo-biz-live').textContent = live; el('pfo-biz-pend').textContent = pend;
+      if (!rows.length) { list.innerHTML = '<div class="pfo-err">No businesses registered yet.</div>'; return; }
+      list.innerHTML = rows.map(function (b) {
+        var s = st(b), tag = s === 'approved' ? ['live', 'Live'] : (s === 'pending' ? ['pend', 'Pending'] : ['other', s.charAt(0).toUpperCase() + s.slice(1)]);
+        var img = safeUrl(b.logo_url);
+        return '<div class="pfo-biz"><span class="pfo-av"><span>' + nmEscapeHtml(initials(b.name || '?')) + '</span>' + (img ? '<img src="' + img + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>' +
+          '<div style="min-width:0"><div class="pfo-bn">' + nmEscapeHtml(b.name || 'Unnamed') + '</div><div class="pfo-bs ' + tag[0] + '">' + nmEscapeHtml(tag[1]) + '</div></div></div>';
+      }).join('');
+    } catch (e) {
+      ['pfo-biz-total', 'pfo-biz-live', 'pfo-biz-pend'].forEach(function (id) { var v = el(id); if (v) v.textContent = '\u2014'; });
+      if (list) list.innerHTML = '<div class="pfo-err">Could not load the businesses. Tap Refresh to try again.</div>';
+    }
+  }
+  window.admLoadPortfolio = async function () {
+    // admin only: the whole admin area is only reachable after the admin login, this is a second check
+    if (typeof currentUser === 'undefined' || !currentUser || currentUser.type !== 'admin') return;
+    await Promise.all([loadNumbers(), loadBusinesses()]);
+  };
+  var rT = null;
+  window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(drawChart, 150); });
+})();
+
 function admGoPage(page) {
   document.querySelectorAll('.adm-page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.adm-nav-item').forEach(n => n.classList.remove('active'));
@@ -14745,6 +15017,7 @@ function admGoPage(page) {
   if(page === 'enquiries') { admLoadEnquiries(); window._admEnqPageOpen = true; const b=document.getElementById('adm-enq-badge'); if(b){b.textContent='0';b.style.display='none';} } else { window._admEnqPageOpen = false; }
   if(page === 'resets')     admLoadResets();
   if(page === 'videos')     admLoadVideos();
+  if(page === 'portfolio')  admLoadPortfolio();
 
   // Remember which admin tab is active in the URL, so refreshing the page
   // returns to this exact tab instead of resetting to Overview. Same
