@@ -166,6 +166,11 @@ export default async function handler(req, res) {
     return handleFund(req, res);
   }
 
+  // ADDED: owner-only copy of the fund numbers WITH the money amounts (admin session token required).
+  if (req.method === 'GET' && action === 'fund-admin') {
+    return handleFundAdmin(req, res);
+  }
+
   // ADDED: private daily money-in / money-out email to the admin (cron only, needs CRON_SECRET).
   if (req.method === 'GET' && action === 'fund-report') {
     return handleFundReport(req, res);
@@ -847,16 +852,78 @@ async function loadFundStats() {
   return { ...all[0], accounts: all }; // top-level = first account (the results section); accounts = list + ticker
 }
 
+// Same HMAC session-token check that /api/auth.js and /api/moderate.js use (duplicated on purpose so this file
+// stays self-contained and under Vercel's function limit).
+function fundVerifyAdminToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  const secret = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || '';
+  if (!secret) return null;
+  const [payload, sig] = token.split('.');
+  const expected = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+  const sigBuf = Buffer.from(sig || '', 'hex');
+  const expBuf = Buffer.from(expected, 'hex');
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    if (Date.now() >= claims.exp) return null;
+    return claims;
+  } catch (e) { return null; }
+}
+
+async function fundGetBody() {
+  if (!fundCache || Date.now() - fundCache.at > FUND_CACHE_MS) {
+    try { fundCache = { at: Date.now(), body: await loadFundStats() }; }
+    catch (e) { console.error('[maya-fund] refresh failed:', e.message); if (!fundCache) throw e; } // serve last good data
+  }
+  return fundCache.body;
+}
+
+// PUBLIC copy: percentages only. No money amount leaves the server: each period keeps its percentage and only
+// the direction of the result (amount = -1, 0 or 1, so the page can colour it up / down), and the graph is sent
+// as percentages since the start instead of money.
+function fundPublicAccount(a) {
+  const all = a.periods && a.periods.all;
+  const base = all && all.pct && all.amount ? all.amount / (all.pct / 100) : null;
+  const periods = {};
+  Object.keys(a.periods || {}).forEach((k) => {
+    const p = a.periods[k] || {};
+    periods[k] = { amount: Math.sign(Number(p.amount) || 0), pct: p.pct != null ? p.pct : null };
+  });
+  const pnlPct = base ? (a.pnlSeries || []).map((r) => ({ d: r.d, pct: fundRound((r.pnl / base) * 100) })) : [];
+  const out = { ...a, periods, pnlPct };
+  delete out.pnlSeries;
+  return out;
+}
+function fundPublicBody(body) {
+  const accounts = (body.accounts || []).map(fundPublicAccount);
+  return { ...fundPublicAccount(body), accounts };
+}
+
 async function handleFund(req, res) {
   try {
-    if (!fundCache || Date.now() - fundCache.at > FUND_CACHE_MS) {
-      try { fundCache = { at: Date.now(), body: await loadFundStats() }; }
-      catch (e) { console.error('[maya-fund] refresh failed:', e.message); if (!fundCache) throw e; } // serve last good data
-    }
+    const body = await fundGetBody();
     res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
-    return res.status(200).json(fundCache.body);
+    return res.status(200).json(fundPublicBody(body));
   } catch (e) {
     console.error('[maya-fund] failed:', e.message);
+    return res.status(500).json({ error: 'unavailable' });
+  }
+}
+
+// OWNER copy: real money amounts and the money graph. Only with a valid admin session token.
+async function handleFundAdmin(req, res) {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const claims = fundVerifyAdminToken(token);
+  if (!claims || claims.role !== 'admin') {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(401).json({ error: 'admin_only' });
+  }
+  try {
+    const body = await fundGetBody();
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.status(200).json(body);
+  } catch (e) {
+    console.error('[maya-fund] admin failed:', e.message);
     return res.status(500).json({ error: 'unavailable' });
   }
 }
