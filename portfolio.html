@@ -362,17 +362,12 @@
     var a = Math.abs(v), t = a >= 10000 ? (a / 1000).toFixed(0) + 'K' : (a % 1 === 0 ? a.toLocaleString('en-GB') : a.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''));
     return (v < 0 ? '-' : '') + t + '%';
   }
-  // public view shows percentages only: the base the "since the start" percentage was worked out on
-  function baseOf(a) {
-    var all = a.periods.all;
-    return (all && all.pct && all.amount) ? all.amount / (all.pct / 100) : null;
-  }
   function drawChart(host, d) {
-    var s = d.pnlSeries || [], base = baseOf(d);
-    if (s.length < 2 || !base) { host.innerHTML = '<div class="fund-unavail">The chart appears once there is more history.</div>'; return; }
+    var s = d.pnlPct || [];
+    if (s.length < 2) { host.innerHTML = '<div class="fund-unavail">The chart appears once there is more history.</div>'; return; }
     var c = d.currency, W = Math.max(280, Math.round(host.clientWidth || 320)), H = 250;
     var pl = 56, pr = 14, pt = 16, pb = 30;
-    var vals = s.map(function (p) { return p.pnl / base * 100; });
+    var vals = s.map(function (p) { return p.pct; });
     var ticks = niceTicks(Math.min.apply(null, vals.concat([0])), Math.max.apply(null, vals.concat([0])));
     var yLo = ticks[0], yHi = ticks[ticks.length - 1], span = (yHi - yLo) || 1;
     function X(i) { return pl + (i / (s.length - 1)) * (W - pl - pr); }
@@ -529,9 +524,9 @@
 
   // Small graph for the collapsed row
   function miniSpark(a) {
-    var s = a.pnlSeries || [];
+    var s = a.pnlPct || [];
     if (s.length < 2) return '';
-    var vals = s.map(function (p) { return p.pnl; });
+    var vals = s.map(function (p) { return p.pct; });
     var max = Math.max.apply(null, vals.concat([0])), min = Math.min.apply(null, vals.concat([0]));
     if (max === min) { max += 1; min -= 1; }
     var w = 104, h = 34, last = vals[vals.length - 1];
