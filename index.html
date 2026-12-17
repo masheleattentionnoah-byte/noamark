@@ -14922,7 +14922,9 @@ function showAdminDashboard() {
     svg.addEventListener('touchstart', show, { passive: true }); svg.addEventListener('touchmove', show, { passive: true }); svg.addEventListener('touchend', hide);
   }
   function initials(n) { var w = String(n).split(/[^A-Za-z0-9]+/).filter(Boolean); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
-  function safeUrl(u) { u = String(u || ''); return /^https?:\/\//.test(u) ? u.replace(/["<>\s]/g, encodeURIComponent) : ''; }
+  function safeUrl(u) { u = String(u || ''); return (/^https?:\/\//.test(u) || (u.charAt(0) === '/' && u.charAt(1) !== '/')) ? u.replace(/["<>\s]/g, encodeURIComponent) : ''; }
+  // the NoaMark account uses the NoaMark logo when the account data carries no picture
+  function acctPhoto(a) { return safeUrl(a.photo) || (/noamark/i.test(dn(a)) ? '/maya-noamark.jpg' : ''); }
 
   var ACCS = [], SEL = 0;
   function dn(a) { return a.owner || a.name || 'Account'; }
@@ -14934,7 +14936,7 @@ function showAdminDashboard() {
     if (cnt) cnt.textContent = ACCS.length + (ACCS.length === 1 ? ' account' : ' accounts');
     if (tabs) tabs.innerHTML = ACCS.length > 1 ? ACCS.map(function (a, i) { return '<button type="button" class="pfo-tab' + (i === SEL ? ' on' : '') + '" data-i="' + i + '">' + nmEscapeHtml(dn(a)) + '</button>'; }).join('') : '';
     if (box) box.innerHTML = ACCS.map(function (a, i) {
-      var c = a.currency, P = a.periods, img = safeUrl(a.photo);
+      var c = a.currency, P = a.periods, img = acctPhoto(a);
       return '<div class="pfo-acct' + (i === SEL ? ' on' : '') + '" data-i="' + i + '"><div class="nm"><span class="pfo-av"><span>' + nmEscapeHtml(initials(dn(a))) + '</span>' + (img ? '<img src="' + img + '" alt="" onerror="this.remove()">' : '') + '</span><span class="t">' + nmEscapeHtml(dn(a)) + '</span></div>' +
         cell('Since start', P.all, c) + cell('Today', P.today, c) + cell('Week', P.week, c) + cell('Month', P.month, c) + '</div>';
     }).join('');
