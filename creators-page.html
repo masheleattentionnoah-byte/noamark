@@ -18,7 +18,7 @@ input,select,textarea{width:100%;padding:11px;border:1px solid #bbb;border-radiu
 input[type=checkbox]{width:auto;accent-color:var(--g)}fieldset{border:0;padding:0}fieldset label{display:inline-block;margin-right:16px}.trap{position:absolute;left:-9999px}footer{text-align:center;padding:40px 20px}
 [hidden]{display:none!important}
 </style>
-<nav><b>NoaMark Creators</b><a href="#home">Home</a><a href="#about">About</a><a href="#how">How it works</a><a href="#join">Join the community</a><a href="#spotlight">Creator Spotlight</a><a href="#guidelines">Guidelines</a><a href="#contact">Contact</a></nav>
+<nav><b>NoaMark Creators</b><a href="#home">Home</a><a href="#about">About</a><a href="#how">How it works</a><a href="#join">Join the community</a><a href="#spotlight">Creator Spotlight</a><a href="#guidelines">Guidelines</a><a href="#contact">Contact</a><a href="#admin"><b>Log in</b></a></nav>
 <section class="hero" id="home"><video autoplay muted loop playsinline></video>
 <div>2027 Creator Community recruitment is open.</div><h1>EXPLORE. EXPERIENCE. CAPTURE. SHARE.</h1>
 <p>Become part of the NoaMark Creators Community. Discover amazing places, experience local businesses, capture beautiful moments and share your experiences with the world.</p>
@@ -59,7 +59,7 @@ if(error)return m.textContent=error.code==='23505'?'This email has already appli
 f.hidden=true;m.textContent=`WELCOME TO THE NOAMARK CREATORS COMMUNITY! Thank you for joining us. We will review your application and share further information about participating. Your creator ID is ${o.code}. Save it.`};
 db.from('cc_spotlight').select().then(({data})=>{if(data?.length)$('#spot').innerHTML=data.map(s=>`<div class="card">${/^https:/.test(s.photo_url)?`<img src="${esc(s.photo_url)}" alt="" loading="lazy">`:''}<h3>${esc(s.username)}</h3>${link(s.social_url,'View profile')}</div>`).join('')});
 </script>
-<section id="admin" hidden><h2>Creators admin</h2><form id="login"><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Sign in</button></form><p id="amsg"></p>
+<section id="admin" hidden><p><a href="?">Back to the site</a></p><h2>Log in</h2><form id="login"><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Log in</button><button type="button" id="signup" class="ghost" style="color:#222">Create account</button></form><p id="amsg"></p>
 <div id="app" hidden><button id="c">Creators</button><button id="p">Spotlight</button><button id="x">Export CSV</button><button id="out">Sign out</button><div id="list" class="grid"></div></div></section>
 <script>
 let tab='creators',rows=[];
@@ -74,8 +74,13 @@ $('#list').onclick=async e=>{const{id,k,v}=e.target.dataset;if(!k)return;const q
 $('#list').onsubmit=async e=>{e.preventDefault();await db.from('cc_spotlight').insert(Object.fromEntries(new FormData(e.target)));load()};
 $('#c').onclick=()=>load('creators');$('#p').onclick=()=>load('spotlight');
 $('#x').onclick=async()=>{const{data}=await db.from('cc_creators').select();if(!data?.length)return;const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',k=Object.keys(data[0]),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[k,...data.map(r=>k.map(c=>r[c]))].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='creators.csv';a.click()};
-async function start(){const{data}=await db.rpc('cc_is_admin');if(data){$('#app').hidden=false;$('#login').hidden=true;load()}else $('#amsg').textContent='Sign in with an admin account.'}
+async function start(){const{data}=await db.rpc('cc_is_admin');if(data){$('#app').hidden=false;$('#login').hidden=true;load()}else $('#amsg').textContent=(await db.auth.getSession()).data.session?'This account does not have admin access.':''}
 $('#login').onsubmit=async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});error?$('#amsg').textContent=error.message:start()};
+$('#signup').onclick=async()=>{const m=$('#amsg');if(!$('#login').reportValidity())return;
+const{data,error}=await db.auth.signUp({email:$('#em').value,password:$('#pw').value});
+if(error)return m.textContent=error.message;
+if(data.user&&data.user.identities&&!data.user.identities.length)return m.textContent='This email already has an account. Log in instead.';
+m.textContent=data.session?'Account created. It has no admin access yet.':'Check your email to confirm your account, then log in.'};
 $('#out').onclick=async()=>{await db.auth.signOut();location.reload()};
 if(location.hash==='#admin'){document.querySelectorAll('nav,footer,section:not(#admin)').forEach(e=>e.hidden=true);$('video').remove();$('#admin').hidden=false;start()}
 addEventListener('hashchange',()=>{if(location.hash==='#admin')location.reload()});
