@@ -1532,6 +1532,7 @@
  <button class="nav-dd-item" id="nav-dd-dashboard" onclick="handleDashboard()" style="display:none;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> My Dashboard</button>
         <button class="nav-dd-item" id="nav-dd-listings" onclick="showPage('marketplace',()=>setTimeout(()=>showMktView('add'),100))" style="display:none;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><path d="M3 9l9-6 9 6v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21V12h6v9"/></svg> My Listings</button>
  <button class="nav-dd-item" id="nav-dd-upgrade" onclick="showPage('plans')" style="display:none;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Upgrade Plan</button>
+        <button class="nav-dd-item" id="nav-dd-transport" onclick="showPage('transport',()=>nmTransport.open())" style="display:none;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 13l2-6h12l3 6v4H3z"/></svg> Transport</button>
         <div class="nav-dd-divider"></div>
  <button class="nav-dd-item danger" onclick="handleLogout()"> Sign Out</button>
       </div>
@@ -3208,6 +3209,22 @@
     </div>
   </div>
 </div>
+<!-- ════════════════════════════════════
+     PAGE: NOAMARK TRANSPORT (accounts and roles)
+════════════════════════════════════ -->
+<div id="page-transport" class="page">
+  <div class="nmt-wrap">
+    <div class="nmt-head">
+      <div>
+        <div class="nmt-kicker">NOAMARK TRANSPORT</div>
+        <h1 class="nmt-title">Your transport account</h1>
+        <p class="nmt-sub">One NoaMark account, as a passenger, a vehicle owner, a driver, or all three.</p>
+      </div>
+    </div>
+    <div id="nmt-root"><div class="nmt-empty">Loading…</div></div>
+  </div>
+</div>
+
 <div id="page-marketplace" class="page">
 
   <!-- SEARCH HERO -->
@@ -5238,6 +5255,7 @@ function showPage(id, cb){
   if (_samePage) history.replaceState({ nmPage: id, nmView: 'main' }, '', '#' + id);
   else history.pushState({ nmPage: id, nmView: 'main' }, '', '#' + id);
   if(id === 'dashboard') renderDashboardStats();
+  if(id === 'transport' && !cb && typeof nmTransport !== 'undefined') nmTransport.open();
   if(id === 'videos') {
     nmSupaQuery(() => _supa.from('videos').select('*').order('created_at', {ascending: false}))
       .then(r => { if(r && r.data) loadVideosPage(r.data); });
@@ -14320,6 +14338,62 @@ bpLoad();
       #adm-page-portfolio .pfo-acct { grid-template-columns:1fr 1fr; }
       #adm-page-portfolio .pfo-acct .nm { grid-column:1 / -1; }
     }
+
+    /* ══ NOAMARK TRANSPORT (accounts and roles) ══ */
+    .nmt-wrap { max-width:980px; margin:0 auto; padding:96px 18px 70px; }
+    .nmt-kicker { font-size:11px; font-weight:700; letter-spacing:.16em; color:var(--green-dark); }
+    .nmt-title { font-size:30px; font-weight:800; color:var(--white); margin:6px 0 6px; letter-spacing:-.01em; }
+    .nmt-sub { font-size:14px; color:var(--white-dim); margin:0 0 22px; }
+    .nmt-empty { text-align:center; color:var(--white-dim); padding:40px 10px; font-size:14px; }
+    .nmt-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+    .nmt-card { background:#fff; border:1px solid var(--border-soft); border-radius:16px; padding:20px; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+    .nmt-card h3 { margin:0 0 6px; font-size:16px; color:var(--white); }
+    .nmt-card p { margin:0 0 14px; font-size:13px; color:var(--white-dim); line-height:1.55; }
+    .nmt-ico { font-size:26px; margin-bottom:8px; }
+    .nmt-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+    .nmt-tab { cursor:pointer; font:inherit; font-size:13px; font-weight:700; color:var(--white-soft); background:#fff; border:1px solid var(--border-soft); padding:9px 16px; border-radius:99px; display:inline-flex; align-items:center; gap:8px; }
+    .nmt-tab.on { background:var(--green-dark); border-color:var(--green-dark); color:#fff; }
+    .nmt-dot { width:8px; height:8px; border-radius:50%; background:#9ca3af; }
+    .nmt-dot.active { background:#22c55e; } .nmt-dot.pending { background:#f59e0b; } .nmt-dot.suspended, .nmt-dot.rejected { background:#dc2626; }
+    .nmt-banner { border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.5; margin-bottom:16px; border:1px solid; }
+    .nmt-banner.pending { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+    .nmt-banner.active { background:#f0fdf4; border-color:#bbf7d0; color:#166534; }
+    .nmt-banner.suspended, .nmt-banner.rejected { background:#fef2f2; border-color:#fecaca; color:#991b1b; }
+    .nmt-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .nmt-field label { display:block; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--white-dim); margin-bottom:5px; }
+    .nmt-field input { width:100%; box-sizing:border-box; font:inherit; font-size:14px; padding:11px 12px; border:1px solid var(--border-soft); border-radius:10px; background:#fff; color:var(--white); }
+    .nmt-field input:disabled { background:#f3f4f6; color:#9ca3af; }
+    .nmt-field.full { grid-column:1 / -1; }
+    .nmt-btn { cursor:pointer; font:inherit; font-size:13px; font-weight:800; padding:11px 20px; border-radius:10px; border:0; background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#111827; }
+    .nmt-btn.green { background:var(--green-dark); color:#fff; }
+    .nmt-btn.ghost { background:#fff; border:1px solid var(--border-soft); color:var(--white-soft); }
+    .nmt-btn:disabled { opacity:.5; cursor:not-allowed; }
+    .nmt-msg { font-size:13px; margin-left:12px; }
+    .nmt-msg.ok { color:#166534; } .nmt-msg.err { color:#b91c1c; }
+    .nmt-sec { margin-top:18px; }
+    .nmt-sec h4 { margin:0 0 10px; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--white-dim); }
+    .nmt-loc { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid var(--border-soft); border-radius:10px; margin-bottom:8px; font-size:13px; }
+    .nmt-loc b { display:block; color:var(--white); }
+    .nmt-loc button { cursor:pointer; border:0; background:none; color:#b91c1c; font-weight:700; font-size:12px; }
+    .nmt-soon { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; }
+    .nmt-soon li { background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; padding:10px 12px; font-size:13px; color:var(--white-dim); }
+    @media (max-width:640px) { .nmt-grid2 { grid-template-columns:1fr; } .nmt-title { font-size:24px; } }
+    /* admin: transport roles approvals */
+    #adm-page-transportroles .nmtr-top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+    #adm-page-transportroles .nmtr-title { font-size:22px; font-weight:700; color:#fff; }
+    #adm-page-transportroles select { font:inherit; font-size:13px; padding:8px 12px; border-radius:10px; background:#12181b; color:#e5e7eb; border:1px solid rgba(255,255,255,.15); }
+    #adm-page-transportroles .nmtr-row { display:grid; grid-template-columns:1.6fr .8fr .8fr 1.6fr; gap:12px; align-items:center; padding:14px 16px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03); border-radius:14px; margin-bottom:10px; color:#e5e7eb; font-size:13px; }
+    #adm-page-transportroles .nmtr-row b { display:block; color:#fff; font-size:14px; }
+    #adm-page-transportroles .nmtr-row small { color:#9ca3af; }
+    #adm-page-transportroles .nmtr-pill { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:3px 10px; border-radius:99px; background:rgba(255,255,255,.08); }
+    #adm-page-transportroles .nmtr-pill.active { background:rgba(34,197,94,.15); color:#4ade80; } #adm-page-transportroles .nmtr-pill.pending { background:rgba(245,158,11,.15); color:#fbbf24; }
+    #adm-page-transportroles .nmtr-pill.suspended, #adm-page-transportroles .nmtr-pill.rejected { background:rgba(239,68,68,.15); color:#f87171; }
+    #adm-page-transportroles .nmtr-acts { display:flex; gap:6px; flex-wrap:wrap; }
+    #adm-page-transportroles .nmtr-acts button { cursor:pointer; font:inherit; font-size:12px; font-weight:700; padding:7px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.18); background:transparent; color:#e5e7eb; }
+    #adm-page-transportroles .nmtr-acts button.go { background:#22c55e; border-color:#22c55e; color:#052e16; }
+    #adm-page-transportroles .nmtr-acts button.no { color:#f87171; border-color:rgba(248,113,113,.4); }
+    #adm-page-transportroles .nmtr-empty { text-align:center; color:#9ca3af; padding:36px 10px; }
+    @media (max-width:720px) { #adm-page-transportroles .nmtr-row { grid-template-columns:1fr 1fr; } }
   </style>
 
   <div class="adm-shell">
@@ -14346,6 +14420,7 @@ bpLoad();
         <div class="adm-nav-item" onclick="admGoPage('analytics')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span><span class="adm-nav-label">Analytics</span></div>
         <div class="adm-nav-item" onclick="admGoPage('enquiries')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span><span class="adm-nav-label">Enquiries</span><span class="adm-nav-badge" id="adm-enq-badge" style="display:none;">0</span></div>
         <div class="adm-nav-item" onclick="admGoPage('resets')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span class="adm-nav-label">Password Resets</span><span class="adm-nav-badge" id="adm-resets-badge" style="display:none;">0</span></div>
+        <div class="adm-nav-item" onclick="admGoPage('transportroles')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 13l2-6h12l3 6v4H3z"/></svg></span><span class="adm-nav-label">Transport Roles</span></div>
         <div class="adm-nav-item" onclick="admGoPage('videos')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><rect x="2" y="3" width="20" height="18" rx="2"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="2" y1="15" x2="22" y2="15"/></svg></span><span class="adm-nav-label">Videos</span></div>
         <div class="adm-signout">
           <div class="adm-signout-btn" onclick="handleLogout()">Sign Out of Admin</div>
@@ -14437,6 +14512,23 @@ bpLoad();
             </table>
           </div>
         </div>
+      </div>
+
+      <!-- ══ TRANSPORT ROLES (approve owners and drivers) ══ -->
+      <div class="adm-page" id="adm-page-transportroles">
+        <div class="nmtr-top">
+          <div class="nmtr-title">Transport Roles</div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <select id="nmtr-filter" onchange="admLoadTransportRoles()">
+              <option value="pending">Waiting for approval</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <button class="adm-btn-refresh" onclick="admLoadTransportRoles()">↻ Refresh</button>
+          </div>
+        </div>
+        <div id="nmtr-list"><div class="nmtr-empty">Loading…</div></div>
       </div>
 
       <!-- ══ MY PORTFOLIO (owner only) ══ -->
@@ -14828,7 +14920,7 @@ function showAdminDashboard() {
   // Restore the exact admin tab (Revenue, Users, etc.) the admin was on
   // before refreshing, instead of always resetting to Overview — same
   // idea as the business portal's tab restoration.
-  const validAdmPages = ['overview','approvals','revenue','users','analytics','enquiries','resets','videos','portfolio'];
+  const validAdmPages = ['overview','approvals','revenue','users','analytics','enquiries','resets','videos','portfolio','transportroles'];
   const hParts = (window.location.hash || '').replace('#','').split('/');
   const restoredAdmPage = (hParts[0] === 'admin' && validAdmPages.includes(hParts[1])) ? hParts[1] : 'overview';
   // Make sure there is ALWAYS a history entry beneath the dashboard. If the admin
@@ -15007,6 +15099,184 @@ function showAdminDashboard() {
   window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(drawChart, 150); });
 })();
 
+
+// ──────────────────────────────────────────────────
+// NOAMARK TRANSPORT: accounts and roles (public hub)
+// ──────────────────────────────────────────────────
+const nmTransport = (function () {
+  const ROLES = {
+    passenger: { label: 'Passenger', icon: '🧍', blurb: 'Book private rides and long trips.' },
+    owner:     { label: 'Vehicle owner', icon: '🚗', blurb: 'Register your transport business and vehicles.' },
+    driver:    { label: 'Driver', icon: '🧑‍✈️', blurb: 'Drive for a vehicle owner and receive trips.' },
+  };
+  const ORDER = ['passenger', 'owner', 'driver'];
+  const FIELDS = {
+    passenger: [['full_name', 'Full name'], ['phone', 'Mobile number'], ['email', 'Email'], ['emergency_contact_name', 'Emergency contact name'], ['emergency_contact_phone', 'Emergency contact number']],
+    owner:     [['legal_name', 'Full legal name'], ['phone', 'Contact number'], ['email', 'Email'], ['address', 'Address']],
+    driver:    [['full_name', 'Full name'], ['phone', 'Mobile number'], ['emergency_contact_name', 'Emergency contact name'], ['emergency_contact_phone', 'Emergency contact number']],
+  };
+  const SOON = {
+    passenger: ['Book a ride (opens when the service launches in Polokwane and Giyani)', 'Trip history and receipts', 'Safety tools: share trip, report driver'],
+    owner:     ['Register your businesses and vehicles', 'Add and manage drivers', 'Earnings, expenses and payouts'],
+    driver:    ['Verified driver identity check', 'Your assigned vehicle and trips', 'Salary and incentive information'],
+  };
+  const NOTE = {
+    pending:   'Your account for this role is waiting for NoaMark approval. You can fill in your details now.',
+    active:    'Approved. This role is active on your account.',
+    suspended: 'This role is suspended. Please contact NoaMark support.',
+    rejected:  'This role was not approved. Please contact NoaMark support.',
+  };
+  let me = null, active = null, userKey = null, busy = false;
+  const esc = (v) => nmEscapeHtml(v == null ? '' : String(v));
+  const root = () => document.getElementById('nmt-root');
+  const token = () => !currentUser ? '' : ((currentUser.type === 'business' ? nmBizToken : nmSubToken) || '');
+
+  async function api(action, extra) {
+    try {
+      const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify({ mode: 'transport', action, ...(extra || {}) }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401) return { ok: false, reason: 'Please sign out and sign in again, then try once more.' };
+      return d;
+    } catch (e) { return { ok: false, reason: 'No connection. Please try again.' }; }
+  }
+  const statusOf = (role) => { const r = me && me.roles.find(x => x.role === role); return r ? r.status : null; };
+
+  function render() {
+    const el = root(); if (!el) return;
+    if (!currentUser || (currentUser.type !== 'business' && currentUser.type !== 'subscriber')) {
+      el.innerHTML = '<div class="nmt-empty">Please sign in with your NoaMark account to use Transport.</div>'; return;
+    }
+    if (!me) { el.innerHTML = '<div class="nmt-empty">Loading…</div>'; return; }
+    const have = ORDER.filter(r => statusOf(r));
+    const missing = ORDER.filter(r => !statusOf(r));
+    if (!have.length) {
+      el.innerHTML = '<div class="nmt-cards">' + missing.map(addCard).join('') + '</div>'; return;
+    }
+    if (!active || !have.includes(active)) active = have[0];
+    let h = '<div class="nmt-tabs">' + have.map(r => '<button class="nmt-tab' + (r === active ? ' on' : '') + '" data-act="tab" data-role="' + r + '"><span class="nmt-dot ' + statusOf(r) + '"></span>' + ROLES[r].label + '</button>').join('') + '</div>';
+    h += dashboard(active);
+    if (missing.length) h += '<div class="nmt-sec"><h4>Add another role to the same account</h4><div class="nmt-cards">' + missing.map(addCard).join('') + '</div></div>';
+    el.innerHTML = h;
+  }
+  function addCard(r) {
+    return '<div class="nmt-card"><div class="nmt-ico">' + ROLES[r].icon + '</div><h3>' + ROLES[r].label + '</h3><p>' + ROLES[r].blurb + '</p>' +
+      '<button class="nmt-btn' + (r === 'passenger' ? '' : ' green') + '" data-act="add" data-role="' + r + '">' + (r === 'passenger' ? 'Start as a passenger' : 'Apply as ' + (r === 'owner' ? 'a vehicle owner' : 'a driver')) + '</button></div>';
+  }
+  function dashboard(role) {
+    const st = statusOf(role), prof = (me.profiles && me.profiles[role]) || {}, locked = (st === 'suspended' || st === 'rejected');
+    let h = '<div class="nmt-banner ' + st + '">' + NOTE[st] + '</div>';
+    h += '<div class="nmt-card"><h3>' + ROLES[role].label + ' profile</h3><div class="nmt-grid2" style="margin-top:12px;">' +
+      FIELDS[role].map(([k, label]) => '<div class="nmt-field' + (k === 'address' ? ' full' : '') + '"><label>' + label + '</label><input data-f="' + k + '" value="' + esc(prof[k]) + '" maxlength="300"' + (locked ? ' disabled' : '') + '></div>').join('') +
+      '</div><div style="margin-top:16px;display:flex;align-items:center;"><button class="nmt-btn green" data-act="save" data-role="' + role + '"' + (locked ? ' disabled' : '') + '>Save profile</button><span class="nmt-msg" id="nmt-msg"></span></div></div>';
+    if (role === 'passenger') {
+      const locs = Array.isArray(prof.saved_locations) ? prof.saved_locations : [];
+      h += '<div class="nmt-sec"><h4>Saved locations</h4>' +
+        (locs.length ? locs.map((l, i) => '<div class="nmt-loc"><div><b>' + esc(l.label || 'Saved place') + '</b>' + esc(l.address) + '</div><button data-act="delloc" data-i="' + i + '">Remove</button></div>').join('') : '<div class="nmt-empty" style="padding:10px;text-align:left;">No saved locations yet.</div>') +
+        (locs.length < 10 && !locked ? '<div class="nmt-grid2" style="margin-top:10px;"><div class="nmt-field"><label>Name (Home, Work)</label><input id="nmt-loc-label" maxlength="60"></div><div class="nmt-field"><label>Address</label><input id="nmt-loc-address" maxlength="200"></div></div><div style="margin-top:10px;"><button class="nmt-btn ghost" data-act="addloc">Add location</button></div>' : '') + '</div>';
+    }
+    if (role === 'owner' || role === 'driver') {
+      const vs = prof.verification_status || 'unverified';
+      h += '<div class="nmt-sec"><h4>Verification</h4><div class="nmt-card" style="padding:14px 16px;font-size:13px;color:var(--white-dim);">Status: <b style="color:var(--white);text-transform:capitalize;">' + esc(vs) + '</b>. ' +
+        (role === 'owner' ? 'Identity, business and vehicle verification opens with business and vehicle registration, which is the next part of the build.' : 'Identity and licence verification opens in the driver management part of the build. Your owner assigns your vehicle.') + '</div></div>';
+    }
+    h += '<div class="nmt-sec"><h4>Coming next</h4><ul class="nmt-soon">' + SOON[role].map(t => '<li>' + t + '</li>').join('') + '</ul></div>';
+    return h;
+  }
+  function setMsg(text, ok) { const m = document.getElementById('nmt-msg'); if (m) { m.textContent = text; m.className = 'nmt-msg ' + (ok ? 'ok' : 'err'); } }
+  async function load() {
+    me = null; render();
+    if (!currentUser || (currentUser.type !== 'business' && currentUser.type !== 'subscriber')) return; // render() already says to sign in
+    const d = await api('me');
+    if (!d.ok) { const el = root(); if (el) el.innerHTML = '<div class="nmt-empty">' + esc(d.reason || 'Could not load your transport account.') + '</div>'; return; }
+    me = { roles: d.roles || [], profiles: d.profiles || {} }; render();
+  }
+  async function save(role, patch) {
+    const d = await api('save-profile', { role, profile: patch });
+    if (!d.ok) { setMsg(d.reason || 'Could not save. Please try again.', false); return false; }
+    me.profiles[role] = d.profile; return true;
+  }
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest && e.target.closest('#nmt-root [data-act]'); if (!t || busy) return;
+    const act = t.getAttribute('data-act'), role = t.getAttribute('data-role');
+    if (act === 'tab') { active = role; render(); return; }
+    busy = true; t.disabled = true;
+    try {
+      if (act === 'add') {
+        const d = await api('add-role', { role });
+        if (!d.ok) { alert(d.reason || 'Could not add this role.'); }
+        else { active = role; await load(); }
+      } else if (act === 'save') {
+        const patch = {}; document.querySelectorAll('#nmt-root [data-f]').forEach(i => { patch[i.getAttribute('data-f')] = i.value; });
+        setMsg('Saving…', true);
+        if (await save(role, patch)) { render(); setMsg('Saved.', true); }
+      } else if (act === 'addloc') {
+        const label = document.getElementById('nmt-loc-label').value.trim(), address = document.getElementById('nmt-loc-address').value.trim();
+        if (!address) { setMsg('Please enter an address.', false); }
+        else {
+          const cur = ((me.profiles.passenger || {}).saved_locations || []).slice(); cur.push({ label, address });
+          if (await save('passenger', { saved_locations: cur })) render();
+        }
+      } else if (act === 'delloc') {
+        const cur = ((me.profiles.passenger || {}).saved_locations || []).slice(); cur.splice(+t.getAttribute('data-i'), 1);
+        if (await save('passenger', { saved_locations: cur })) render();
+      }
+    } finally { busy = false; t.disabled = false; }
+  });
+  return {
+    open() {
+      const key = currentUser ? currentUser.type + ':' + (currentUser.id || currentUser.email) : '';
+      if (key !== userKey) { userKey = key; me = null; active = null; }
+      load();
+    },
+  };
+})();
+
+// show the Transport item in the account menu for business and subscriber accounts only
+(function () {
+  const orig = applyRoleNav;
+  applyRoleNav = function (user) {
+    orig(user);
+    const el = document.getElementById('nav-dd-transport');
+    if (el) el.style.display = (user && (user.type === 'business' || user.type === 'subscriber')) ? '' : 'none';
+  };
+})();
+
+// ──────────────────────────────────────────────────
+// ADMIN: approve transport roles (owners and drivers)
+// ──────────────────────────────────────────────────
+async function nmtrCall(action, extra) {
+  try {
+    const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (nmGetAdminToken() || '') }, body: JSON.stringify({ mode: 'admin', action, ...(extra || {}) }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) return { ok: false, reason: 'Your admin session has expired. Sign out and sign in again.' };
+    return d;
+  } catch (e) { return { ok: false, reason: 'No connection.' }; }
+}
+async function admLoadTransportRoles() {
+  const list = document.getElementById('nmtr-list'); if (!list) return;
+  const sel = document.getElementById('nmtr-filter'), status = sel ? sel.value : 'pending';
+  list.innerHTML = '<div class="nmtr-empty">Loading…</div>';
+  const d = await nmtrCall('transport-roles-list', { status });
+  if (!d.ok) { list.innerHTML = '<div class="nmtr-empty">' + nmEscapeHtml(d.reason || 'Could not load.') + '</div>'; return; }
+  const rows = d.roles || [];
+  if (!rows.length) { list.innerHTML = '<div class="nmtr-empty">Nothing here.</div>'; return; }
+  list.innerHTML = rows.map(r => {
+    const u = r.user || {}, name = u.owner || u.name || 'Unknown', when = r.created_at ? new Date(r.created_at).toLocaleDateString('en-GB') : '';
+    const acts = [];
+    if (r.status !== 'active') acts.push('<button class="go" onclick="admSetTransportRole(\'' + r.id + '\',\'active\')">Approve</button>');
+    if (r.status === 'pending') acts.push('<button class="no" onclick="admSetTransportRole(\'' + r.id + '\',\'rejected\')">Reject</button>');
+    if (r.status === 'active') acts.push('<button class="no" onclick="admSetTransportRole(\'' + r.id + '\',\'suspended\')">Suspend</button>');
+    return '<div class="nmtr-row"><div><b>' + nmEscapeHtml(name) + '</b><small>' + nmEscapeHtml(u.email || '') + '</small></div><div style="text-transform:capitalize;">' + nmEscapeHtml(r.role) + '</div><div><span class="nmtr-pill ' + nmEscapeHtml(r.status) + '">' + nmEscapeHtml(r.status) + '</span><br><small>' + when + '</small></div><div class="nmtr-acts">' + acts.join('') + '</div></div>';
+  }).join('');
+}
+async function admSetTransportRole(id, status) {
+  const word = { active: 'approve', rejected: 'reject', suspended: 'suspend' }[status] || 'change';
+  if (!confirm('Are you sure you want to ' + word + ' this role?')) return;
+  const d = await nmtrCall('transport-role-set', { id, status });
+  if (!d.ok) { alert(d.reason || 'Could not update.'); return; }
+  admLoadTransportRoles();
+}
+
 function admGoPage(page) {
   document.querySelectorAll('.adm-page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.adm-nav-item').forEach(n => n.classList.remove('active'));
@@ -15024,6 +15294,7 @@ function admGoPage(page) {
   if(page === 'resets')     admLoadResets();
   if(page === 'videos')     admLoadVideos();
   if(page === 'portfolio')  admLoadPortfolio();
+  if(page === 'transportroles') admLoadTransportRoles();
 
   // Remember which admin tab is active in the URL, so refreshing the page
   // returns to this exact tab instead of resetting to Overview. Same
