@@ -5,6 +5,7 @@
     { "source": "/noamark-ai-agent.html", "destination": "/portfolio.html" },
     { "source": "/maya-ai-agent", "destination": "/portfolio.html" },
     { "source": "/maya", "destination": "/portfolio.html" },
+    { "source": "/creators-page", "destination": "/creators-page.html" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "crons": [
