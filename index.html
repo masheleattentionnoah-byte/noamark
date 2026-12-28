@@ -14394,6 +14394,40 @@ bpLoad();
     #adm-page-transportroles .nmtr-acts button.no { color:#f87171; border-color:rgba(248,113,113,.4); }
     #adm-page-transportroles .nmtr-empty { text-align:center; color:#9ca3af; padding:36px 10px; }
     @media (max-width:720px) { #adm-page-transportroles .nmtr-row { grid-template-columns:1fr 1fr; } }
+
+    /* ── Transport Phase 3: businesses and vehicles ── */
+    .nmt-chip { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; padding:3px 10px; border-radius:99px; background:#f1f5f9; color:#475569; }
+    .nmt-chip.ok { background:#dcfce7; color:#166534; } .nmt-chip.warn { background:#fef3c7; color:#92400e; } .nmt-chip.bad { background:#fee2e2; color:#991b1b; }
+    .nmt-biz { border:1px solid var(--border-soft); border-radius:14px; padding:16px; margin-bottom:12px; background:#fff; }
+    .nmt-biz-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; }
+    .nmt-biz-top b { font-size:15px; color:var(--white); } .nmt-biz-top small { display:block; color:var(--white-dim); margin-top:3px; font-size:12px; }
+    .nmt-veh { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; margin-top:8px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0; font-size:13px; }
+    .nmt-veh b { color:var(--white); } .nmt-veh small { display:block; color:var(--white-dim); }
+    .nmt-note { margin-top:6px; padding:8px 10px; border-radius:8px; background:#fef3c7; color:#92400e; font-size:12px; line-height:1.5; }
+    .nmt-btn.sm { padding:7px 12px; font-size:12px; }
+    .nmt-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .nmt-field select, .nmt-field textarea { width:100%; box-sizing:border-box; font:inherit; font-size:14px; padding:11px 12px; border:1px solid var(--border-soft); border-radius:10px; background:#fff; color:var(--white); }
+    .nmt-check { display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--white-soft); line-height:1.5; margin-top:14px; }
+    .nmt-check input { margin-top:3px; }
+    .nmt-grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+    @media (max-width:640px) { .nmt-grid3 { grid-template-columns:1fr 1fr; } }
+    /* admin: transport review */
+    #adm-page-transportreview .nmtv-top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+    #adm-page-transportreview .nmtv-title { font-size:22px; font-weight:700; color:#fff; }
+    #adm-page-transportreview select, #adm-page-transportreview input.nmtv-note { font:inherit; font-size:13px; padding:8px 12px; border-radius:10px; background:#12181b; color:#e5e7eb; border:1px solid rgba(255,255,255,.15); }
+    #adm-page-transportreview .nmtv-tabs { display:flex; gap:8px; margin-bottom:14px; }
+    #adm-page-transportreview .nmtv-tab { cursor:pointer; font:inherit; font-size:13px; font-weight:700; padding:8px 16px; border-radius:99px; background:transparent; color:#cbd5e1; border:1px solid rgba(255,255,255,.18); }
+    #adm-page-transportreview .nmtv-tab.on { background:#5eead4; color:#042f2e; border-color:#5eead4; }
+    #adm-page-transportreview .nmtv-card { border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03); border-radius:14px; padding:16px; margin-bottom:10px; color:#e5e7eb; font-size:13px; }
+    #adm-page-transportreview .nmtv-card b { color:#fff; font-size:15px; }
+    #adm-page-transportreview .nmtv-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px 16px; margin:12px 0; }
+    #adm-page-transportreview .nmtv-meta span { display:block; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#94a3b8; } #adm-page-transportreview .nmtv-meta div { color:#fff; }
+    #adm-page-transportreview .nmtv-acts { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    #adm-page-transportreview .nmtv-acts button { cursor:pointer; font:inherit; font-size:12px; font-weight:700; padding:8px 14px; border-radius:8px; border:1px solid rgba(255,255,255,.2); background:transparent; color:#e5e7eb; }
+    #adm-page-transportreview .nmtv-acts button.go { background:#22c55e; border-color:#22c55e; color:#052e16; } #adm-page-transportreview .nmtv-acts button.no { color:#f87171; border-color:rgba(248,113,113,.4); }
+    #adm-page-transportreview .nmtv-empty { text-align:center; color:#94a3b8; padding:36px 10px; }
+    #adm-page-transportreview .nmtv-pill { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:3px 10px; border-radius:99px; background:rgba(255,255,255,.08); color:#cbd5e1; }
+    #adm-page-transportreview .nmtv-warn { margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(245,158,11,.12); color:#fbbf24; font-size:12px; }
   </style>
 
   <div class="adm-shell">
@@ -14421,6 +14455,7 @@ bpLoad();
         <div class="adm-nav-item" onclick="admGoPage('enquiries')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span><span class="adm-nav-label">Enquiries</span><span class="adm-nav-badge" id="adm-enq-badge" style="display:none;">0</span></div>
         <div class="adm-nav-item" onclick="admGoPage('resets')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span class="adm-nav-label">Password Resets</span><span class="adm-nav-badge" id="adm-resets-badge" style="display:none;">0</span></div>
         <div class="adm-nav-item" onclick="admGoPage('transportroles')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 13l2-6h12l3 6v4H3z"/></svg></span><span class="adm-nav-label">Transport Roles</span></div>
+        <div class="adm-nav-item" onclick="admGoPage('transportreview')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="adm-nav-label">Transport Review</span></div>
         <div class="adm-nav-item" onclick="admGoPage('videos')"><span class="adm-nav-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em;flex-shrink:0;"><rect x="2" y="3" width="20" height="18" rx="2"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="2" y1="15" x2="22" y2="15"/></svg></span><span class="adm-nav-label">Videos</span></div>
         <div class="adm-signout">
           <div class="adm-signout-btn" onclick="handleLogout()">Sign Out of Admin</div>
@@ -14512,6 +14547,19 @@ bpLoad();
             </table>
           </div>
         </div>
+      </div>
+
+      <!-- ══ TRANSPORT REVIEW (businesses and vehicles) ══ -->
+      <div class="adm-page" id="adm-page-transportreview">
+        <div class="nmtv-top">
+          <div class="nmtv-title">Transport Review</div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <select id="nmtv-filter" onchange="admLoadTransportReview()"></select>
+            <button class="adm-btn-refresh" onclick="admLoadTransportReview()">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="nmtv-tabs"><button class="nmtv-tab on" id="nmtv-tab-businesses" onclick="admReviewTab('businesses')">Businesses</button><button class="nmtv-tab" id="nmtv-tab-vehicles" onclick="admReviewTab('vehicles')">Vehicles</button></div>
+        <div id="nmtv-list"><div class="nmtv-empty">Loading…</div></div>
       </div>
 
       <!-- ══ TRANSPORT ROLES (approve owners and drivers) ══ -->
@@ -14920,7 +14968,7 @@ function showAdminDashboard() {
   // Restore the exact admin tab (Revenue, Users, etc.) the admin was on
   // before refreshing, instead of always resetting to Overview — same
   // idea as the business portal's tab restoration.
-  const validAdmPages = ['overview','approvals','revenue','users','analytics','enquiries','resets','videos','portfolio','transportroles'];
+  const validAdmPages = ['overview','approvals','revenue','users','analytics','enquiries','resets','videos','portfolio','transportroles','transportreview'];
   const hParts = (window.location.hash || '').replace('#','').split('/');
   const restoredAdmPage = (hParts[0] === 'admin' && validAdmPages.includes(hParts[1])) ? hParts[1] : 'overview';
   // Make sure there is ALWAYS a history entry beneath the dashboard. If the admin
@@ -15117,7 +15165,7 @@ const nmTransport = (function () {
   };
   const SOON = {
     passenger: ['Book a ride (opens when the service launches in Polokwane and Giyani)', 'Trip history and receipts', 'Safety tools: share trip, report driver'],
-    owner:     ['Register your businesses and vehicles', 'Add and manage drivers', 'Earnings, expenses and payouts'],
+    owner:     ['Upload vehicle photos and documents', 'Add and manage drivers', 'Earnings, expenses and payouts'],
     driver:    ['Verified driver identity check', 'Your assigned vehicle and trips', 'Salary and incentive information'],
   };
   const NOTE = {
@@ -15127,6 +15175,14 @@ const nmTransport = (function () {
     rejected:  'This role was not approved. Please contact NoaMark support.',
   };
   let me = null, active = null, userKey = null, busy = false;
+  let biz = [], veh = [], ui = { mode: 'list', bizId: null, vehId: null };
+  const BIZ_STATUS = { draft: ['Draft', ''], submitted: ['Waiting for approval', 'warn'], approved: ['Approved', 'ok'], rejected: ['Not approved', 'bad'], suspended: ['Suspended', 'bad'] };
+  const VEH_STATUS = { draft: ['Draft', ''], submitted: ['Submitted, waiting for review', 'warn'], documents_pending: ['Documents needed', 'warn'], identity_review: ['Identity review', 'warn'], valuation_pending: ['Valuation in progress', 'warn'], inspection_pending: ['Inspection pending', 'warn'], correction_required: ['Correction needed', 'bad'], approved: ['Approved, not yet active', 'ok'], active: ['Active', 'ok'], suspended: ['Suspended', 'bad'], rejected: ['Rejected', 'bad'], expired: ['Expired', 'bad'] };
+  const BTYPES = [['sole_proprietor', 'Sole proprietor'], ['company', 'Company (Pty) Ltd'], ['partnership', 'Partnership'], ['other', 'Other']];
+  const MISSING_LABEL = { registration_number: 'registration number', vin: 'VIN', make: 'make', model: 'model', year: 'year', mileage_km: 'mileage', transmission: 'transmission', fuel_type: 'fuel type', passenger_capacity: 'seats', colour: 'colour', declared_value_cents: 'declared value' };
+  const chip = (map, st) => { const m = map[st] || [st, '']; return '<span class="nmt-chip ' + m[1] + '">' + esc(m[0]) + '</span>'; };
+  const rand = (c) => c == null ? '' : (c / 100);
+  const money = (c) => c == null ? 'n/a' : 'R' + (c / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const esc = (v) => nmEscapeHtml(v == null ? '' : String(v));
   const root = () => document.getElementById('nmt-root');
   const token = () => !currentUser ? '' : ((currentUser.type === 'business' ? nmBizToken : nmSubToken) || '');
@@ -15174,13 +15230,111 @@ const nmTransport = (function () {
         (locs.length ? locs.map((l, i) => '<div class="nmt-loc"><div><b>' + esc(l.label || 'Saved place') + '</b>' + esc(l.address) + '</div><button data-act="delloc" data-i="' + i + '">Remove</button></div>').join('') : '<div class="nmt-empty" style="padding:10px;text-align:left;">No saved locations yet.</div>') +
         (locs.length < 10 && !locked ? '<div class="nmt-grid2" style="margin-top:10px;"><div class="nmt-field"><label>Name (Home, Work)</label><input id="nmt-loc-label" maxlength="60"></div><div class="nmt-field"><label>Address</label><input id="nmt-loc-address" maxlength="200"></div></div><div style="margin-top:10px;"><button class="nmt-btn ghost" data-act="addloc">Add location</button></div>' : '') + '</div>';
     }
+    if (role === 'owner' && st === 'active') h += ownerSection();
+    if (role === 'owner' && st === 'pending') h += '<div class="nmt-sec"><div class="nmt-card"><p style="margin:0;">You will be able to register your businesses and vehicles as soon as NoaMark approves your owner account.</p></div></div>';
     if (role === 'owner' || role === 'driver') {
       const vs = prof.verification_status || 'unverified';
       h += '<div class="nmt-sec"><h4>Verification</h4><div class="nmt-card" style="padding:14px 16px;font-size:13px;color:var(--white-dim);">Status: <b style="color:var(--white);text-transform:capitalize;">' + esc(vs) + '</b>. ' +
-        (role === 'owner' ? 'Identity, business and vehicle verification opens with business and vehicle registration, which is the next part of the build.' : 'Identity and licence verification opens in the driver management part of the build. Your owner assigns your vehicle.') + '</div></div>';
+        (role === 'owner' ? 'Identity checks and vehicle document verification open in the next part of the build.' : 'Identity and licence verification opens in the driver management part of the build. Your owner assigns your vehicle.') + '</div></div>';
     }
     h += '<div class="nmt-sec"><h4>Coming next</h4><ul class="nmt-soon">' + SOON[role].map(t => '<li>' + t + '</li>').join('') + '</ul></div>';
     return h;
+  }
+
+  // ── owner: businesses and vehicles ──
+  function inp(attr, name, label, val, opts) {
+    opts = opts || {};
+    if (opts.options) return '<div class="nmt-field"><label>' + label + '</label><select ' + attr + '="' + name + '"><option value="">Choose…</option>' + opts.options.map(o => '<option value="' + o[0] + '"' + (String(val) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>';
+    return '<div class="nmt-field' + (opts.full ? ' full' : '') + '"><label>' + label + '</label><input ' + attr + '="' + name + '" value="' + esc(val) + '" ' + (opts.type ? 'type="' + opts.type + '" ' : '') + (opts.step ? 'step="' + opts.step + '" ' : '') + 'maxlength="' + (opts.max || 120) + '"' + (opts.ph ? ' placeholder="' + opts.ph + '"' : '') + '></div>';
+  }
+  function ownerSection() {
+    if (ui.mode === 'biz') return bizForm();
+    if (ui.mode === 'veh') return vehForm();
+    let h = '<div class="nmt-sec"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><h4 style="margin:0;">Your businesses and vehicles</h4><button class="nmt-btn green sm" data-act="o-biz-new">+ Register a business</button></div><div id="nmt-omsg" class="nmt-msg" style="margin:0 0 10px;"></div>';
+    if (!biz.length) h += '<div class="nmt-card"><p style="margin:0;">You have not registered a business yet. Register your transport business first, then add your vehicles under it. You can register more than one business and as many vehicles as you own.</p></div>';
+    h += biz.map(b => {
+      const vs = veh.filter(v => v.business_id === b.id), blocked = (b.status === 'rejected' || b.status === 'suspended');
+      return '<div class="nmt-biz"><div class="nmt-biz-top"><div><b>' + esc(b.name) + '</b><small>' + esc((BTYPES.find(t => t[0] === b.business_type) || [0, ''])[1]) + (b.city ? ' · ' + esc(b.city) : '') + '</small></div><div>' + chip(BIZ_STATUS, b.status) + '</div></div>' +
+        (b.review_note && (b.status === 'rejected' || b.status === 'suspended') ? '<div class="nmt-note">' + esc(b.review_note) + '</div>' : '') +
+        (b.status === 'submitted' ? '<div class="nmt-note" style="background:#f1f5f9;color:#475569;">NoaMark is reviewing your business. You can add vehicles as drafts now, and submit them once the business is approved.</div>' : '') +
+        '<div class="nmt-actions" style="margin-top:12px;"><button class="nmt-btn ghost sm" data-act="o-biz-edit" data-id="' + esc(b.id) + '"' + (b.status === 'suspended' ? ' disabled' : '') + '>Edit business</button><button class="nmt-btn green sm" data-act="o-veh-new" data-id="' + esc(b.id) + '"' + (blocked ? ' disabled' : '') + '>+ Add a vehicle</button></div>' +
+        vs.map(v => '<div class="nmt-veh"><div><b>' + esc(v.registration_number) + '</b><small>' + esc([v.make, v.model, v.year].filter(Boolean).join(' ')) + '</small></div><div>' + chip(VEH_STATUS, v.status) + '</div><div class="nmt-actions">' +
+          ((v.status === 'draft' || v.status === 'correction_required') ? '<button class="nmt-btn ghost sm" data-act="o-veh-edit" data-id="' + esc(v.id) + '">Edit</button><button class="nmt-btn green sm" data-act="o-veh-submit" data-id="' + esc(v.id) + '">Submit for approval</button>' : '') +
+          (v.status === 'draft' ? '<button class="nmt-btn ghost sm" data-act="o-veh-del" data-id="' + esc(v.id) + '" style="color:#b91c1c;">Delete</button>' : '') +
+          '</div>' + (v.status === 'correction_required' && v.review_note ? '<div class="nmt-note" style="flex-basis:100%;">NoaMark asks you to correct: ' + esc(v.review_note) + '</div>' : '') +
+          (v.review_note && (v.status === 'rejected' || v.status === 'suspended') ? '<div class="nmt-note" style="flex-basis:100%;">' + esc(v.review_note) + '</div>' : '') + '</div>').join('') + '</div>';
+    }).join('') + '</div>';
+    return h;
+  }
+  function bizForm() {
+    const b = biz.find(x => x.id === ui.bizId) || {}, editing = !!b.id;
+    return '<div class="nmt-sec"><h4>' + (editing ? 'Edit business' : 'Register a business') + '</h4><div class="nmt-card"><div class="nmt-grid2">' +
+      inp('data-bf', 'name', 'Business name', b.name, { full: true }) + inp('data-bf', 'business_type', 'Business type', b.business_type || 'sole_proprietor', { options: BTYPES }) +
+      inp('data-bf', 'registration_number', 'Registration number (if any)', b.registration_number, { max: 40 }) + inp('data-bf', 'phone', 'Contact number', b.phone, { max: 20 }) + inp('data-bf', 'email', 'Email', b.email, { max: 254 }) +
+      inp('data-bf', 'city', 'Town or city', b.city, { max: 80 }) + inp('data-bf', 'address', 'Address', b.address, { full: true, max: 300 }) + '</div>' +
+      (editing ? (b.status === 'approved' ? '<div class="nmt-note" style="margin-top:12px;">Changing the business name or registration number sends the business back to NoaMark for review.</div>' : '') :
+        '<label class="nmt-check"><input type="checkbox" id="nmt-b-auth"><span>I confirm that I own this business or that I am authorised to represent it, and that the information I give is true.</span></label>') +
+      '<div style="margin-top:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><button class="nmt-btn green" data-act="o-biz-save" data-id="' + esc(b.id || '') + '">' + (editing ? 'Save changes' : 'Submit business for approval') + '</button><button class="nmt-btn ghost" data-act="o-back">Cancel</button><span class="nmt-msg" id="nmt-fmsg"></span></div></div></div>';
+  }
+  function vehForm() {
+    const v = veh.find(x => x.id === ui.vehId) || {}, editing = !!v.id, b = biz.find(x => x.id === (v.business_id || ui.bizId)) || {};
+    const t = (k) => v[k] == null ? '' : v[k];
+    return '<div class="nmt-sec"><h4>' + (editing ? 'Edit vehicle' : 'Add a vehicle') + ' <span style="text-transform:none;letter-spacing:0;font-weight:600;">· ' + esc(b.name || '') + '</span></h4><div class="nmt-card"><div class="nmt-grid2">' +
+      inp('data-vf', 'registration_number', 'Registration number', t('registration_number'), { max: 20, ph: 'ABC 123 GP' }) + inp('data-vf', 'vin', 'VIN or chassis number', t('vin'), { max: 25 }) +
+      inp('data-vf', 'make', 'Make', t('make'), { max: 60, ph: 'Toyota' }) + inp('data-vf', 'model', 'Model', t('model'), { max: 60, ph: 'Corolla' }) +
+      inp('data-vf', 'variant', 'Variant (optional)', t('variant'), { max: 60 }) + inp('data-vf', 'engine_number', 'Engine number (optional)', t('engine_number'), { max: 40 }) + '</div>' +
+      '<div class="nmt-grid3" style="margin-top:14px;">' + inp('data-vf', 'year', 'Year', t('year'), { type: 'number', max: 4 }) + inp('data-vf', 'mileage_km', 'Mileage (km)', t('mileage_km'), { type: 'number', max: 8 }) + inp('data-vf', 'passenger_capacity', 'Passenger seats', t('passenger_capacity'), { type: 'number', max: 2 }) +
+      inp('data-vf', 'transmission', 'Transmission', t('transmission'), { options: [['manual', 'Manual'], ['automatic', 'Automatic']] }) + inp('data-vf', 'fuel_type', 'Fuel', t('fuel_type'), { options: [['petrol', 'Petrol'], ['diesel', 'Diesel'], ['hybrid', 'Hybrid'], ['electric', 'Electric'], ['lpg', 'LPG']] }) + inp('data-vf', 'colour', 'Colour', t('colour'), { max: 40 }) + '</div>' +
+      '<div class="nmt-grid3" style="margin-top:14px;">' + inp('data-vf', 'vehicle_condition', 'Condition', t('vehicle_condition'), { options: [['excellent', 'Excellent'], ['good', 'Good'], ['fair', 'Fair'], ['poor', 'Poor']] }) +
+      inp('data-vf', 'purchase_price', 'Purchase price (R)', rand(v.purchase_price_cents), { type: 'number', step: '0.01', max: 12 }) + inp('data-vf', 'declared_value', 'Market value you declare (R)', rand(v.declared_value_cents), { type: 'number', step: '0.01', max: 12 }) +
+      inp('data-vf', 'estimated_replacement', 'Estimated replacement price (R)', rand(v.estimated_replacement_cents), { type: 'number', step: '0.01', max: 12 }) + '</div>' +
+      '<div class="nmt-grid2" style="margin-top:14px;">' + inp('data-vf', 'accident_history', 'Accident history (if any)', t('accident_history'), { full: true, max: 300 }) + inp('data-vf', 'service_history', 'Service history', t('service_history'), { full: true, max: 300 }) + '</div>' +
+      '<div class="nmt-note" style="margin-top:14px;background:#f1f5f9;color:#475569;">Your declared value is checked by NoaMark against the market. Photos and documents (registration papers, licence, insurance) are added in the next step of the build.</div>' +
+      '<div style="margin-top:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><button class="nmt-btn" data-act="o-veh-save" data-submit="0" data-id="' + esc(v.id || '') + '">Save draft</button><button class="nmt-btn green" data-act="o-veh-save" data-submit="1" data-id="' + esc(v.id || '') + '">Save and submit for approval</button><button class="nmt-btn ghost" data-act="o-back">Cancel</button><span class="nmt-msg" id="nmt-fmsg"></span></div></div></div>';
+  }
+  const fmsg = (text, ok) => { const m = document.getElementById('nmt-fmsg') || document.getElementById('nmt-omsg'); if (m) { m.textContent = text; m.className = 'nmt-msg ' + (ok ? 'ok' : 'err'); } };
+  const collect = (attr) => { const o = {}; document.querySelectorAll('#nmt-root [' + attr + ']').forEach(i => { o[i.getAttribute(attr)] = i.value; }); return o; };
+  async function loadOwner() {
+    const [b, v] = await Promise.all([api('business-list'), api('vehicle-list')]);
+    biz = b.ok ? b.businesses : []; veh = v.ok ? v.vehicles : [];
+  }
+  async function ownerAct(act, t) {
+    const id = t.getAttribute('data-id');
+    if (act === 'o-biz-new') { ui = { mode: 'biz', bizId: null, vehId: null }; return render(); }
+    if (act === 'o-biz-edit') { ui = { mode: 'biz', bizId: id, vehId: null }; return render(); }
+    if (act === 'o-veh-new') { ui = { mode: 'veh', bizId: id, vehId: null }; return render(); }
+    if (act === 'o-veh-edit') { ui = { mode: 'veh', bizId: null, vehId: id }; return render(); }
+    if (act === 'o-back') { ui = { mode: 'list', bizId: null, vehId: null }; return render(); }
+    if (act === 'o-biz-save') {
+      const data = collect('data-bf'); fmsg('Saving…', true);
+      let d;
+      if (id) d = await api('business-update', { id, business: data });
+      else { const chk = document.getElementById('nmt-b-auth'); d = await api('business-create', { business: { ...data, authority_declared: !!(chk && chk.checked) } }); }
+      if (!d.ok) return fmsg(d.reason || 'Could not save.', false);
+      await loadOwner(); ui = { mode: 'list', bizId: null, vehId: null }; render(); return fmsg(id ? 'Business saved.' : 'Business submitted. NoaMark will review it.', true);
+    }
+    if (act === 'o-veh-save') {
+      const data = collect('data-vf'), submit = t.getAttribute('data-submit') === '1'; fmsg('Saving…', true);
+      let d = id ? await api('vehicle-update', { id, vehicle: data }) : await api('vehicle-create', { business_id: ui.bizId, vehicle: data });
+      if (!d.ok) return fmsg(d.reason || 'Could not save.', false);
+      const vid = d.vehicle.id;
+      if (submit) {
+        const s = await api('vehicle-submit', { id: vid });
+        if (!s.ok) { await loadOwner(); ui = { mode: 'veh', bizId: null, vehId: vid }; render(); return fmsg((s.reason || 'Could not submit.') + (s.missing ? ' Missing: ' + s.missing.map(k => MISSING_LABEL[k] || k).join(', ') + '.' : ''), false); }
+      }
+      await loadOwner(); ui = { mode: 'list', bizId: null, vehId: null }; render(); return fmsg(submit ? 'Vehicle submitted for approval.' : 'Draft saved.', true);
+    }
+    if (act === 'o-veh-submit') {
+      const s = await api('vehicle-submit', { id });
+      if (!s.ok) return fmsg((s.reason || 'Could not submit.') + (s.missing ? ' Missing: ' + s.missing.map(k => MISSING_LABEL[k] || k).join(', ') + '.' : ''), false);
+      await loadOwner(); render(); return fmsg('Vehicle submitted for approval.', true);
+    }
+    if (act === 'o-veh-del') {
+      if (!confirm('Delete this draft vehicle?')) return;
+      const d = await api('vehicle-delete', { id });
+      if (!d.ok) return fmsg(d.reason || 'Could not delete.', false);
+      await loadOwner(); render(); return fmsg('Draft deleted.', true);
+    }
   }
   function setMsg(text, ok) { const m = document.getElementById('nmt-msg'); if (m) { m.textContent = text; m.className = 'nmt-msg ' + (ok ? 'ok' : 'err'); } }
   async function load() {
@@ -15188,7 +15342,10 @@ const nmTransport = (function () {
     if (!currentUser || (currentUser.type !== 'business' && currentUser.type !== 'subscriber')) return; // render() already says to sign in
     const d = await api('me');
     if (!d.ok) { const el = root(); if (el) el.innerHTML = '<div class="nmt-empty">' + esc(d.reason || 'Could not load your transport account.') + '</div>'; return; }
-    me = { roles: d.roles || [], profiles: d.profiles || {} }; render();
+    me = { roles: d.roles || [], profiles: d.profiles || {} };
+    biz = []; veh = []; ui = { mode: 'list', bizId: null, vehId: null };
+    if (statusOf('owner') === 'active') await loadOwner();
+    render();
   }
   async function save(role, patch) {
     const d = await api('save-profile', { role, profile: patch });
@@ -15198,7 +15355,7 @@ const nmTransport = (function () {
   document.addEventListener('click', async (e) => {
     const t = e.target.closest && e.target.closest('#nmt-root [data-act]'); if (!t || busy) return;
     const act = t.getAttribute('data-act'), role = t.getAttribute('data-role');
-    if (act === 'tab') { active = role; render(); return; }
+    if (act === 'tab') { active = role; ui = { mode: 'list', bizId: null, vehId: null }; render(); return; }
     busy = true; t.disabled = true;
     try {
       if (act === 'add') {
@@ -15209,6 +15366,8 @@ const nmTransport = (function () {
         const patch = {}; document.querySelectorAll('#nmt-root [data-f]').forEach(i => { patch[i.getAttribute('data-f')] = i.value; });
         setMsg('Saving…', true);
         if (await save(role, patch)) { render(); setMsg('Saved.', true); }
+      } else if (act.indexOf('o-') === 0) {
+        await ownerAct(act, t);
       } else if (act === 'addloc') {
         const label = document.getElementById('nmt-loc-label').value.trim(), address = document.getElementById('nmt-loc-address').value.trim();
         if (!address) { setMsg('Please enter an address.', false); }
@@ -15277,6 +15436,76 @@ async function admSetTransportRole(id, status) {
   admLoadTransportRoles();
 }
 
+
+// ──────────────────────────────────────────────────
+// ADMIN: review transport businesses and vehicles
+// ──────────────────────────────────────────────────
+let nmtvTab = 'businesses';
+const NMTV_BIZ_FILTERS = [['submitted', 'Waiting for approval'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['suspended', 'Suspended']];
+const NMTV_VEH_FILTERS = [['submitted', 'Submitted'], ['documents_pending', 'Documents needed'], ['identity_review', 'Identity review'], ['valuation_pending', 'Valuation'], ['inspection_pending', 'Inspection'], ['correction_required', 'Correction needed'], ['approved', 'Approved'], ['suspended', 'Suspended'], ['rejected', 'Rejected']];
+function nmtvMoney(c) { return c == null ? 'n/a' : 'R' + (c / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function admReviewTab(tab) {
+  nmtvTab = tab;
+  document.getElementById('nmtv-tab-businesses').classList.toggle('on', tab === 'businesses');
+  document.getElementById('nmtv-tab-vehicles').classList.toggle('on', tab === 'vehicles');
+  const sel = document.getElementById('nmtv-filter'), opts = tab === 'businesses' ? NMTV_BIZ_FILTERS : NMTV_VEH_FILTERS;
+  sel.innerHTML = opts.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('');
+  admLoadTransportReview();
+}
+async function admLoadTransportReview() {
+  const list = document.getElementById('nmtv-list'); if (!list) return;
+  const sel = document.getElementById('nmtv-filter');
+  if (!sel.options.length) { sel.innerHTML = NMTV_BIZ_FILTERS.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join(''); }
+  const status = sel.value; list.innerHTML = '<div class="nmtv-empty">Loading…</div>';
+  const E = nmEscapeHtml;
+  if (nmtvTab === 'businesses') {
+    const d = await nmtrCall('transport-businesses-list', { status });
+    if (!d.ok) { list.innerHTML = '<div class="nmtv-empty">' + E(d.reason || 'Could not load.') + '</div>'; return; }
+    if (!d.businesses.length) { list.innerHTML = '<div class="nmtv-empty">Nothing here.</div>'; return; }
+    list.innerHTML = d.businesses.map(b => {
+      const o = b.owner || {};
+      return '<div class="nmtv-card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><b>' + E(b.name) + '</b><span class="nmtv-pill">' + E(b.status) + '</span></div>' +
+        '<div class="nmtv-meta"><div><span>Owner</span>' + E(o.owner || o.name || 'Unknown') + '<br><small style="color:#94a3b8;">' + E(o.email || '') + '</small></div><div><span>Type</span>' + E(b.business_type.replace('_', ' ')) + '</div><div><span>Registration no.</span>' + E(b.registration_number || 'None given') + '</div><div><span>Contact</span>' + E(b.phone || '') + '<br><small style="color:#94a3b8;">' + E(b.email || '') + '</small></div><div><span>Town and address</span>' + E([b.city, b.address].filter(Boolean).join(', ') || 'n/a') + '</div><div><span>Authority declared</span>' + (b.authority_declared ? 'Yes, ' + new Date(b.authority_declared_at).toLocaleDateString('en-GB') : 'No') + '</div></div>' +
+        (b.review_note ? '<div class="nmtv-warn">Last note: ' + E(b.review_note) + '</div>' : '') +
+        '<div class="nmtv-acts" style="margin-top:10px;">' + (b.status !== 'approved' ? '<button class="go" onclick="admSetBusiness(\'' + E(b.id) + '\',\'approved\')">Approve</button>' : '') + (b.status !== 'rejected' ? '<button class="no" onclick="admSetBusiness(\'' + E(b.id) + '\',\'rejected\')">Reject</button>' : '') + (b.status === 'approved' ? '<button class="no" onclick="admSetBusiness(\'' + E(b.id) + '\',\'suspended\')">Suspend</button>' : '') + '</div></div>';
+    }).join('');
+  } else {
+    const d = await nmtrCall('transport-vehicles-list', { status });
+    if (!d.ok) { list.innerHTML = '<div class="nmtv-empty">' + E(d.reason || 'Could not load.') + '</div>'; return; }
+    if (!d.vehicles.length) { list.innerHTML = '<div class="nmtv-empty">Nothing here.</div>'; return; }
+    list.innerHTML = d.vehicles.map(v => {
+      const b = v.business || {}, gap = (v.declared_value_cents != null && v.purchase_price_cents != null && v.declared_value_cents > v.purchase_price_cents * 1.15);
+      const stages = [['documents_pending', 'Ask for documents'], ['identity_review', 'Identity review'], ['valuation_pending', 'Valuation'], ['inspection_pending', 'Inspection']].filter(x => x[0] !== v.status);
+      return '<div class="nmtv-card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><b>' + E(v.registration_number) + ' · ' + E([v.make, v.model, v.year].filter(Boolean).join(' ')) + '</b><span class="nmtv-pill">' + E(v.status.replace('_', ' ')) + '</span></div>' +
+        '<div class="nmtv-meta"><div><span>Business</span>' + E(b.name || 'Unknown') + ' (' + E(b.status || '') + ')</div><div><span>VIN</span>' + E(v.vin) + '</div><div><span>Mileage</span>' + (v.mileage_km != null ? Number(v.mileage_km).toLocaleString('en-ZA') + ' km' : 'n/a') + '</div><div><span>Seats / fuel / gearbox</span>' + E([v.passenger_capacity, v.fuel_type, v.transmission].filter(Boolean).join(' / ')) + '</div><div><span>Condition</span>' + E(v.vehicle_condition || 'n/a') + '</div><div><span>Purchase price</span>' + nmtvMoney(v.purchase_price_cents) + '</div><div><span>Declared value</span>' + nmtvMoney(v.declared_value_cents) + '</div><div><span>Replacement estimate</span>' + nmtvMoney(v.estimated_replacement_cents) + '</div></div>' +
+        (v.accident_history ? '<div style="color:#cbd5e1;margin-bottom:6px;"><span style="color:#94a3b8;font-size:10px;letter-spacing:.1em;">ACCIDENTS</span><br>' + E(v.accident_history) + '</div>' : '') + (v.service_history ? '<div style="color:#cbd5e1;margin-bottom:6px;"><span style="color:#94a3b8;font-size:10px;letter-spacing:.1em;">SERVICE HISTORY</span><br>' + E(v.service_history) + '</div>' : '') +
+        (gap ? '<div class="nmtv-warn">The declared value is more than 15% above the purchase price. Check it before approving. (Full market-value checks come in the next phase.)</div>' : '') +
+        (v.review_note ? '<div class="nmtv-warn" style="background:rgba(148,163,184,.12);color:#cbd5e1;">Last note: ' + E(v.review_note) + '</div>' : '') +
+        '<div class="nmtv-acts" style="margin-top:10px;">' + (v.status !== 'approved' ? '<button class="go" onclick="admSetVehicle(\'' + E(v.id) + '\',\'approved\')">Approve</button>' : '') +
+        stages.map(x => '<button onclick="admSetVehicle(\'' + E(v.id) + '\',\'' + x[0] + '\')">' + x[1] + '</button>').join('') +
+        (v.status !== 'correction_required' ? '<button onclick="admSetVehicle(\'' + E(v.id) + '\',\'correction_required\')">Ask for correction</button>' : '') +
+        (v.status !== 'rejected' ? '<button class="no" onclick="admSetVehicle(\'' + E(v.id) + '\',\'rejected\')">Reject</button>' : '') + (v.status === 'approved' ? '<button class="no" onclick="admSetVehicle(\'' + E(v.id) + '\',\'suspended\')">Suspend</button>' : '') + '</div></div>';
+    }).join('');
+  }
+}
+async function admSetBusiness(id, status) {
+  let note = '';
+  if (status === 'rejected' || status === 'suspended') { note = prompt('Reason (the owner will see this):') || ''; if (!note.trim()) return; }
+  else if (!confirm('Approve this business?')) return;
+  const d = await nmtrCall('transport-business-set', { id, status, note });
+  if (!d.ok) { alert(d.reason || 'Could not update.'); return; }
+  admLoadTransportReview();
+}
+async function admSetVehicle(id, status) {
+  let note = '';
+  if (status === 'correction_required') { note = prompt('What must the owner correct? (they will see this):') || ''; if (!note.trim()) return; }
+  else if (status === 'rejected' || status === 'suspended') { note = prompt('Reason (the owner will see this):') || ''; if (!note.trim()) return; }
+  else { note = prompt('Optional note for the record (you can leave this empty):', '') ; if (note === null) return; }
+  const d = await nmtrCall('transport-vehicle-set', { id, status, note });
+  if (!d.ok) { alert(d.reason || 'Could not update.'); return; }
+  admLoadTransportReview();
+}
+
 function admGoPage(page) {
   document.querySelectorAll('.adm-page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.adm-nav-item').forEach(n => n.classList.remove('active'));
@@ -15295,6 +15524,7 @@ function admGoPage(page) {
   if(page === 'videos')     admLoadVideos();
   if(page === 'portfolio')  admLoadPortfolio();
   if(page === 'transportroles') admLoadTransportRoles();
+  if(page === 'transportreview') admReviewTab(nmtvTab);
 
   // Remember which admin tab is active in the URL, so refreshing the page
   // returns to this exact tab instead of resetting to Overview. Same
