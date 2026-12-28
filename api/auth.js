@@ -291,6 +291,78 @@ async function handleAdmin(req, body) {
     return { status: 200, json: { ok: true, role: done[0] } };
   }
 
+
+  // ── Phase 3: businesses and vehicles (admin review) ──
+  if (action === 'transport-businesses-list') {
+    const status = ['submitted', 'approved', 'rejected', 'suspended'].includes(body.status) ? body.status : 'submitted';
+    const r = await supaFetch(`businesses?status=eq.${status}&select=*&order=created_at.desc&limit=200`);
+    if (r.status === 404) return NOT_SET_UP;
+    if (!r.ok) throw new Error(await r.text());
+    const rows = await r.json();
+    let users = [];
+    if (rows.length) {
+      const ids = [...new Set(rows.map(x => String(x.owner_user_id)))].map(encodeURIComponent).join(',');
+      const ur = await supaFetch(`users?id=in.(${ids})&select=id,name,owner,email`);
+      users = ur.ok ? await ur.json() : [];
+    }
+    const byId = Object.fromEntries(users.map(u => [String(u.id), u]));
+    return { status: 200, json: { ok: true, businesses: rows.map(x => ({ ...x, owner: byId[String(x.owner_user_id)] || null })) } };
+  }
+
+  if (action === 'transport-business-set') {
+    const { id, status, note } = body;
+    if (!UUID_RE.test(String(id || ''))) return { status: 400, json: { ok: false, reason: 'Missing or invalid id' } };
+    if (!ADMIN_BUSINESS_TARGETS.includes(status)) return { status: 400, json: { ok: false, reason: 'Invalid status' } };
+    if ((status === 'rejected' || status === 'suspended') && !cleanText(note, 500)) return { status: 200, json: { ok: false, reason: 'Please give a reason.' } };
+    const upd = await supaFetch(`businesses?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status, review_note: cleanText(note, 500) || null, reviewed_by: claims.email || 'admin', reviewed_at: new Date().toISOString() }) });
+    if (!upd.ok) throw new Error(await upd.text());
+    const done = await upd.json().catch(() => []);
+    if (!done.length) return { status: 200, json: { ok: false, reason: 'Business not found.' } };
+    await logAudit(claims.id, 'admin', 'business.status', 'businesses', id, { status });
+    return { status: 200, json: { ok: true, business: done[0] } };
+  }
+
+  if (action === 'transport-vehicles-list') {
+    const allowed = ['submitted', 'documents_pending', 'identity_review', 'valuation_pending', 'inspection_pending', 'correction_required', 'approved', 'suspended', 'rejected'];
+    const status = allowed.includes(body.status) ? body.status : 'submitted';
+    const r = await supaFetch(`vehicles?status=eq.${status}&select=*&order=submitted_at.desc.nullslast&limit=200`);
+    if (r.status === 404) return NOT_SET_UP;
+    if (!r.ok) throw new Error(await r.text());
+    const rows = await r.json();
+    let businesses = [];
+    if (rows.length) {
+      const bids = [...new Set(rows.map(x => x.business_id))].join(',');
+      const br = await supaFetch(`businesses?id=in.(${bids})&select=id,name,status,owner_user_id`);
+      businesses = br.ok ? await br.json() : [];
+    }
+    const byId = Object.fromEntries(businesses.map(b => [b.id, b]));
+    return { status: 200, json: { ok: true, vehicles: rows.map(x => ({ ...x, business: byId[x.business_id] || null })) } };
+  }
+
+  if (action === 'transport-vehicle-set') {
+    const { id, status, note } = body;
+    if (!UUID_RE.test(String(id || ''))) return { status: 400, json: { ok: false, reason: 'Missing or invalid id' } };
+    // "active" is deliberately NOT available here: a vehicle only becomes active after valuation, inspection and compliance checks exist (Phase 4)
+    if (!ADMIN_VEHICLE_TARGETS.includes(status)) return { status: 400, json: { ok: false, reason: 'Invalid status' } };
+    const cleanNote = cleanText(note, 500);
+    if ((status === 'correction_required' || status === 'rejected' || status === 'suspended') && !cleanNote) return { status: 200, json: { ok: false, reason: 'Please give a reason or tell the owner what to correct.' } };
+    const cur = await supaFetch(`vehicles?id=eq.${id}&select=*&limit=1`);
+    if (!cur.ok) throw new Error(await cur.text());
+    const vehicle = (await cur.json())[0];
+    if (!vehicle) return { status: 200, json: { ok: false, reason: 'Vehicle not found.' } };
+    if (vehicle.status === 'draft') return { status: 200, json: { ok: false, reason: 'This vehicle is still a draft. The owner has not submitted it.' } };
+    if (status === 'approved') {
+      const br = await supaFetch(`businesses?id=eq.${vehicle.business_id}&select=status&limit=1`);
+      const biz = br.ok ? (await br.json())[0] : null;
+      if (!biz || biz.status !== 'approved') return { status: 200, json: { ok: false, reason: 'The business must be approved before its vehicles can be approved.' } };
+    }
+    const upd = await supaFetch(`vehicles?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status, review_note: cleanNote || null, reviewed_by: claims.email || 'admin', reviewed_at: new Date().toISOString() }) });
+    if (!upd.ok) throw new Error(await upd.text());
+    await recordVehicleStatus(id, vehicle.status, status, claims.id, 'admin', cleanNote);
+    await logAudit(claims.id, 'admin', 'vehicle.status', 'vehicles', id, { from: vehicle.status, to: status });
+    return { status: 200, json: { ok: true, vehicle: (await upd.json())[0] } };
+  }
+
   return { status: 400, json: { ok: false, reason: 'Unknown action' } };
 }
 
@@ -359,6 +431,94 @@ async function logAudit(actorId, actorRole, action, entity, entityId, details) {
 }
 
 const NOT_SET_UP = { status: 200, json: { ok: false, reason: 'Transport is not set up yet.' } };
+
+// ── Transport Phase 3 (part 1): businesses and vehicles ──
+const BUSINESS_TYPES = ['sole_proprietor', 'company', 'partnership', 'other'];
+const VEHICLE_EDITABLE = ['draft', 'correction_required'];
+const ADMIN_VEHICLE_TARGETS = ['documents_pending', 'identity_review', 'valuation_pending', 'inspection_pending', 'correction_required', 'approved', 'rejected', 'suspended'];
+const ADMIN_BUSINESS_TARGETS = ['submitted', 'approved', 'rejected', 'suspended'];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const VEHICLE_REQUIRED = ['registration_number', 'vin', 'make', 'model', 'year', 'mileage_km', 'transmission', 'fuel_type', 'passenger_capacity', 'colour', 'declared_value_cents'];
+
+function randToCents(v, label) {
+  if (v === undefined || v === null || v === '') return { ok: true, value: null };
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > 100000000) return { ok: false, reason: `${label} must be a valid amount in rand.` };
+  return { ok: true, value: Math.round(n * 100) }; // money is always kept as whole cents
+}
+function intIn(v, min, max, label) {
+  if (v === undefined || v === null || v === '') return { ok: true, value: null };
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < min || n > max) return { ok: false, reason: `${label} is not valid.` };
+  return { ok: true, value: n };
+}
+function cleanBusiness(input) {
+  const out = {};
+  const b = input || {};
+  if ('name' in b) { const v = cleanText(b.name, 120); if (v.length < 2) return { ok: false, reason: 'Please enter the business name.' }; out.name = v; }
+  if ('business_type' in b) { if (!BUSINESS_TYPES.includes(b.business_type)) return { ok: false, reason: 'Please choose a business type.' }; out.business_type = b.business_type; }
+  if ('registration_number' in b) out.registration_number = cleanText(b.registration_number, 40) || null;
+  if ('phone' in b) { const v = cleanText(b.phone, 20); if (v && !/^[+0-9 ()-]{7,20}$/.test(v)) return { ok: false, reason: 'Please enter a valid phone number.' }; out.phone = v || null; }
+  if ('email' in b) { const v = cleanText(b.email, 254); if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return { ok: false, reason: 'Please enter a valid email address.' }; out.email = v || null; }
+  if ('address' in b) out.address = cleanText(b.address, 300) || null;
+  if ('city' in b) out.city = cleanText(b.city, 80) || null;
+  return { ok: true, value: out };
+}
+function cleanVehicle(input) {
+  const out = {};
+  const v = input || {};
+  const txt = (k, max, upper) => { if (k in v) { let t = cleanText(v[k], max); if (upper) t = t.toUpperCase(); out[k] = t || null; } };
+  if ('registration_number' in v) {
+    const t = cleanText(v.registration_number, 20).toUpperCase();
+    if (t && !/^[A-Z0-9 -]{3,20}$/.test(t)) return { ok: false, reason: 'Please enter a valid registration number.' };
+    out.registration_number = t || null;
+  }
+  if ('vin' in v) {
+    const t = cleanText(v.vin, 25).toUpperCase().replace(/\s+/g, '');
+    if (t && !/^[A-Z0-9]{5,25}$/.test(t)) return { ok: false, reason: 'The VIN or chassis number must be letters and numbers only.' };
+    out.vin = t || null;
+  }
+  txt('engine_number', 40, true); txt('make', 60); txt('model', 60); txt('variant', 60); txt('colour', 40); txt('accident_history', 300); txt('service_history', 300);
+  const ints = [['year', 1980, 2100, 'The year'], ['mileage_km', 0, 3000000, 'The mileage'], ['passenger_capacity', 1, 60, 'The passenger capacity']];
+  for (const [k, min, max, label] of ints) { if (k in v) { const r = intIn(v[k], min, max, label); if (!r.ok) return r; out[k] = r.value; } }
+  if ('transmission' in v) { if (v.transmission && !['manual', 'automatic'].includes(v.transmission)) return { ok: false, reason: 'Please choose manual or automatic.' }; out.transmission = v.transmission || null; }
+  if ('fuel_type' in v) { if (v.fuel_type && !['petrol', 'diesel', 'hybrid', 'electric', 'lpg'].includes(v.fuel_type)) return { ok: false, reason: 'Please choose a fuel type.' }; out.fuel_type = v.fuel_type || null; }
+  if ('vehicle_condition' in v) { if (v.vehicle_condition && !['excellent', 'good', 'fair', 'poor'].includes(v.vehicle_condition)) return { ok: false, reason: 'Please choose the vehicle condition.' }; out.vehicle_condition = v.vehicle_condition || null; }
+  const money = [['purchase_price', 'purchase_price_cents', 'The purchase price'], ['declared_value', 'declared_value_cents', 'The declared value'], ['estimated_replacement', 'estimated_replacement_cents', 'The replacement price']];
+  for (const [k, col, label] of money) { if (k in v) { const r = randToCents(v[k], label); if (!r.ok) return r; out[col] = r.value; } }
+  return { ok: true, value: out };
+}
+async function activeOwnerOrError(uid) {
+  const r = await supaFetch(`user_roles?user_id=eq.${uid}&role=eq.owner&select=status&limit=1`);
+  if (r.status === 404) return { err: NOT_SET_UP };
+  if (!r.ok) throw new Error(await r.text());
+  const row = (await r.json())[0];
+  if (!row) return { err: { status: 403, json: { ok: false, reason: 'Please add the Vehicle owner role first.' } } };
+  if (row.status !== 'active') return { err: { status: 403, json: { ok: false, reason: 'Your owner account is waiting for NoaMark approval. You can register a business once it is approved.' } } };
+  return { ok: true };
+}
+async function ownedBusiness(uid, businessId) {
+  if (!UUID_RE.test(String(businessId || ''))) return null;
+  const r = await supaFetch(`businesses?id=eq.${businessId}&owner_user_id=eq.${uid}&select=*&limit=1`);
+  if (!r.ok) throw new Error(await r.text());
+  return (await r.json())[0] || null;
+}
+// vehicle that belongs to one of the caller's businesses (returns { vehicle, business } or null)
+async function ownedVehicle(uid, vehicleId) {
+  if (!UUID_RE.test(String(vehicleId || ''))) return null;
+  const vr = await supaFetch(`vehicles?id=eq.${vehicleId}&select=*&limit=1`);
+  if (!vr.ok) throw new Error(await vr.text());
+  const vehicle = (await vr.json())[0];
+  if (!vehicle) return null;
+  const business = await ownedBusiness(uid, vehicle.business_id);
+  return business ? { vehicle, business } : null;
+}
+async function recordVehicleStatus(vehicleId, from, to, actorId, actorRole, note) {
+  try {
+    await supaFetch('vehicle_status_history', { method: 'POST', prefer: 'return=minimal', body: JSON.stringify({ vehicle_id: vehicleId, from_status: from, to_status: to, actor_user_id: String(actorId), actor_role: actorRole, note: note || null }) });
+  } catch (e) { console.error('vehicle history failed:', e.message); }
+}
+const DUPLICATE = { status: 200, json: { ok: false, reason: 'A vehicle with this VIN or registration number is already registered on NoaMark. If this is your vehicle, please contact support.' } };
 
 async function handleTransport(req, body) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -436,6 +596,122 @@ async function handleTransport(req, body) {
     return { status: 200, json: { ok: true, profile } };
   }
 
+
+
+  // ── Phase 3: businesses and vehicles (owner side) ──
+  if (action === 'business-create') {
+    const gate = await activeOwnerOrError(uid); if (gate.err) return gate.err;
+    const b = body.business || {};
+    if (b.authority_declared !== true) return { status: 200, json: { ok: false, reason: 'Please confirm that you own this business or are authorised to represent it.' } };
+    const cleaned = cleanBusiness(b); if (!cleaned.ok) return { status: 200, json: { ok: false, reason: cleaned.reason } };
+    if (!cleaned.value.name) return { status: 200, json: { ok: false, reason: 'Please enter the business name.' } };
+    const ins = await supaFetch('businesses', { method: 'POST', body: JSON.stringify({ ...cleaned.value, owner_user_id: claims.id, authority_declared: true, authority_declared_at: new Date().toISOString(), status: 'submitted' }) });
+    if (!ins.ok) throw new Error(await ins.text());
+    const business = (await ins.json())[0];
+    await logAudit(claims.id, claims.role, 'business.create', 'businesses', business.id, { name: business.name });
+    return { status: 200, json: { ok: true, business } };
+  }
+
+  if (action === 'business-list') {
+    const r = await supaFetch(`businesses?owner_user_id=eq.${uid}&select=*&order=created_at.desc`);
+    if (r.status === 404) return NOT_SET_UP;
+    if (!r.ok) throw new Error(await r.text());
+    const businesses = await r.json();
+    const counts = {};
+    if (businesses.length) {
+      const ids = businesses.map(x => x.id).join(',');
+      const vr = await supaFetch(`vehicles?business_id=in.(${ids})&select=business_id,status`);
+      (vr.ok ? await vr.json() : []).forEach(v => { const c = counts[v.business_id] || (counts[v.business_id] = { total: 0, active: 0, pending: 0 }); c.total++; if (v.status === 'active') c.active++; else if (!['approved', 'rejected', 'suspended', 'expired', 'draft'].includes(v.status)) c.pending++; });
+    }
+    return { status: 200, json: { ok: true, businesses: businesses.map(b => ({ ...b, vehicle_counts: counts[b.id] || { total: 0, active: 0, pending: 0 } })) } };
+  }
+
+  if (action === 'business-update') {
+    const biz = await ownedBusiness(uid, body.id);
+    if (!biz) return { status: 404, json: { ok: false, reason: 'Business not found.' } };
+    if (biz.status === 'suspended') return { status: 403, json: { ok: false, reason: 'This business is suspended. Please contact support.' } };
+    const cleaned = cleanBusiness(body.business); if (!cleaned.ok) return { status: 200, json: { ok: false, reason: cleaned.reason } };
+    if (!Object.keys(cleaned.value).length) return { status: 400, json: { ok: false, reason: 'Nothing to save.' } };
+    const patch = { ...cleaned.value };
+    // changing the name or registration of an approved business sends it back for review
+    const changedId = ('name' in patch && patch.name !== biz.name) || ('registration_number' in patch && patch.registration_number !== biz.registration_number);
+    if (biz.status === 'approved' && changedId) { patch.status = 'submitted'; patch.reviewed_at = null; patch.reviewed_by = null; }
+    const up = await supaFetch(`businesses?id=eq.${biz.id}&owner_user_id=eq.${uid}`, { method: 'PATCH', body: JSON.stringify(patch) });
+    if (!up.ok) throw new Error(await up.text());
+    const business = (await up.json())[0];
+    await logAudit(claims.id, claims.role, 'business.update', 'businesses', biz.id, { fields: Object.keys(cleaned.value), resubmitted: !!patch.status });
+    return { status: 200, json: { ok: true, business } };
+  }
+
+  if (action === 'vehicle-create') {
+    const gate = await activeOwnerOrError(uid); if (gate.err) return gate.err;
+    const biz = await ownedBusiness(uid, body.business_id);
+    if (!biz) return { status: 404, json: { ok: false, reason: 'Business not found.' } };
+    if (biz.status === 'rejected' || biz.status === 'suspended') return { status: 403, json: { ok: false, reason: 'This business cannot register vehicles right now.' } };
+    const cleaned = cleanVehicle(body.vehicle); if (!cleaned.ok) return { status: 200, json: { ok: false, reason: cleaned.reason } };
+    if (!cleaned.value.registration_number || !cleaned.value.vin) return { status: 200, json: { ok: false, reason: 'The registration number and VIN are required.' } };
+    const ins = await supaFetch('vehicles', { method: 'POST', body: JSON.stringify({ ...cleaned.value, business_id: biz.id, status: 'draft' }) });
+    if (ins.status === 409) return DUPLICATE;
+    if (!ins.ok) throw new Error(await ins.text());
+    const vehicle = (await ins.json())[0];
+    await recordVehicleStatus(vehicle.id, null, 'draft', claims.id, claims.role, 'Vehicle created');
+    await logAudit(claims.id, claims.role, 'vehicle.create', 'vehicles', vehicle.id, { business_id: biz.id });
+    return { status: 200, json: { ok: true, vehicle } };
+  }
+
+  if (action === 'vehicle-list') {
+    let bizIds;
+    if (body.business_id) { const biz = await ownedBusiness(uid, body.business_id); if (!biz) return { status: 404, json: { ok: false, reason: 'Business not found.' } }; bizIds = [biz.id]; }
+    else {
+      const br = await supaFetch(`businesses?owner_user_id=eq.${uid}&select=id`);
+      if (br.status === 404) return NOT_SET_UP;
+      if (!br.ok) throw new Error(await br.text());
+      bizIds = (await br.json()).map(x => x.id);
+    }
+    if (!bizIds.length) return { status: 200, json: { ok: true, vehicles: [] } };
+    const vr = await supaFetch(`vehicles?business_id=in.(${bizIds.join(',')})&select=*&order=created_at.desc`);
+    if (!vr.ok) throw new Error(await vr.text());
+    return { status: 200, json: { ok: true, vehicles: await vr.json() } };
+  }
+
+  if (action === 'vehicle-update') {
+    const own = await ownedVehicle(uid, body.id);
+    if (!own) return { status: 404, json: { ok: false, reason: 'Vehicle not found.' } };
+    if (!VEHICLE_EDITABLE.includes(own.vehicle.status)) return { status: 403, json: { ok: false, reason: 'This vehicle is already with NoaMark for review and can no longer be edited.' } };
+    const cleaned = cleanVehicle(body.vehicle); if (!cleaned.ok) return { status: 200, json: { ok: false, reason: cleaned.reason } };
+    if (!Object.keys(cleaned.value).length) return { status: 400, json: { ok: false, reason: 'Nothing to save.' } };
+    const up = await supaFetch(`vehicles?id=eq.${own.vehicle.id}`, { method: 'PATCH', body: JSON.stringify(cleaned.value) });
+    if (up.status === 409) return DUPLICATE;
+    if (!up.ok) throw new Error(await up.text());
+    await logAudit(claims.id, claims.role, 'vehicle.update', 'vehicles', own.vehicle.id, { fields: Object.keys(cleaned.value) });
+    return { status: 200, json: { ok: true, vehicle: (await up.json())[0] } };
+  }
+
+  if (action === 'vehicle-submit') {
+    const own = await ownedVehicle(uid, body.id);
+    if (!own) return { status: 404, json: { ok: false, reason: 'Vehicle not found.' } };
+    const v = own.vehicle;
+    if (!VEHICLE_EDITABLE.includes(v.status)) return { status: 403, json: { ok: false, reason: 'This vehicle has already been submitted.' } };
+    if (own.business.status !== 'approved') return { status: 200, json: { ok: false, reason: 'Your business must be approved by NoaMark before you can submit a vehicle.' } };
+    const missing = VEHICLE_REQUIRED.filter(k => v[k] === null || v[k] === undefined || v[k] === '');
+    if (missing.length) return { status: 200, json: { ok: false, reason: 'Please complete all required vehicle details before submitting.', missing } };
+    const up = await supaFetch(`vehicles?id=eq.${v.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'submitted', submitted_at: new Date().toISOString(), review_note: null }) });
+    if (!up.ok) throw new Error(await up.text());
+    await recordVehicleStatus(v.id, v.status, 'submitted', claims.id, claims.role, null);
+    await logAudit(claims.id, claims.role, 'vehicle.submit', 'vehicles', v.id, {});
+    return { status: 200, json: { ok: true, vehicle: (await up.json())[0] } };
+  }
+
+  if (action === 'vehicle-delete') {
+    const own = await ownedVehicle(uid, body.id);
+    if (!own) return { status: 404, json: { ok: false, reason: 'Vehicle not found.' } };
+    if (own.vehicle.status !== 'draft') return { status: 403, json: { ok: false, reason: 'Only drafts can be deleted. Submitted vehicles are kept for the record.' } };
+    await supaFetch(`vehicle_status_history?vehicle_id=eq.${own.vehicle.id}`, { method: 'DELETE' });
+    const del = await supaFetch(`vehicles?id=eq.${own.vehicle.id}&status=eq.draft`, { method: 'DELETE' });
+    if (!del.ok) throw new Error(await del.text());
+    await logAudit(claims.id, claims.role, 'vehicle.delete', 'vehicles', own.vehicle.id, {});
+    return { status: 200, json: { ok: true } };
+  }
 
   return { status: 400, json: { ok: false, reason: 'Unknown action' } };
 }
