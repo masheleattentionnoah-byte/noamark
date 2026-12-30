@@ -14428,6 +14428,19 @@ bpLoad();
     #adm-page-transportreview .nmtv-empty { text-align:center; color:#94a3b8; padding:36px 10px; }
     #adm-page-transportreview .nmtv-pill { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:3px 10px; border-radius:99px; background:rgba(255,255,255,.08); color:#cbd5e1; }
     #adm-page-transportreview .nmtv-warn { margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(245,158,11,.12); color:#fbbf24; font-size:12px; }
+
+    /* ── Transport Phase 4: files, valuation, review ── */
+    .nmt-doc { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 14px; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:8px; background:#fff; font-size:13px; }
+    .nmt-doc b { color:var(--white); display:block; } .nmt-doc small { color:var(--white-dim); }
+    .nmt-doc input[type=file] { font-size:12px; max-width:200px; } .nmt-doc input[type=date] { font:inherit; font-size:12px; padding:6px 8px; border:1px solid var(--border-soft); border-radius:8px; }
+    .nmt-bar { height:8px; background:#e2e8f0; border-radius:99px; overflow:hidden; margin:8px 0 14px; } .nmt-bar i { display:block; height:100%; background:var(--green-dark); }
+    #adm-page-transportreview .nmtv-detail { margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,.12); }
+    #adm-page-transportreview .nmtv-detail h5 { margin:16px 0 8px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#94a3b8; }
+    #adm-page-transportreview .nmtv-doc { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.04); margin-bottom:6px; }
+    #adm-page-transportreview .nmtv-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:8px 0; }
+    #adm-page-transportreview .nmtv-form input, #adm-page-transportreview .nmtv-form select { font:inherit; font-size:13px; padding:8px 10px; border-radius:8px; background:#12181b; color:#e5e7eb; border:1px solid rgba(255,255,255,.15); width:100%; box-sizing:border-box; }
+    #adm-page-transportreview .nmtv-form label { display:block; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; margin-bottom:3px; }
+    #adm-page-transportreview .nmtv-list li { margin:4px 0; }
   </style>
 
   <div class="adm-shell">
@@ -15179,6 +15192,11 @@ const nmTransport = (function () {
   const BIZ_STATUS = { draft: ['Draft', ''], submitted: ['Waiting for approval', 'warn'], approved: ['Approved', 'ok'], rejected: ['Not approved', 'bad'], suspended: ['Suspended', 'bad'] };
   const VEH_STATUS = { draft: ['Draft', ''], submitted: ['Submitted, waiting for review', 'warn'], documents_pending: ['Documents needed', 'warn'], identity_review: ['Identity review', 'warn'], valuation_pending: ['Valuation in progress', 'warn'], inspection_pending: ['Inspection pending', 'warn'], correction_required: ['Correction needed', 'bad'], approved: ['Approved, not yet active', 'ok'], active: ['Active', 'ok'], suspended: ['Suspended', 'bad'], rejected: ['Rejected', 'bad'], expired: ['Expired', 'bad'] };
   const BTYPES = [['sole_proprietor', 'Sole proprietor'], ['company', 'Company (Pty) Ltd'], ['partnership', 'Partnership'], ['other', 'Other']];
+  const EDITABLE = ['draft', 'correction_required', 'documents_pending', 'expired'];
+  const DOC_LABEL = { photo_front: 'Front photo', photo_rear: 'Rear photo', photo_left: 'Left side photo', photo_right: 'Right side photo', photo_interior: 'Interior photo', photo_dashboard: 'Dashboard and mileage photo', registration_papers: 'Registration papers', roadworthy: 'Roadworthy certificate', insurance: 'Insurance certificate', operating_licence: 'Operating licence', licence_disc: 'Licence disc', service_history: 'Service history', other_evidence: 'Other supporting file' };
+  const EXPIRY = ['roadworthy', 'insurance', 'operating_licence', 'licence_disc'];
+  const DOC_STATUS = { uploaded: ['Uploaded, waiting for review', 'warn'], accepted: ['Accepted', 'ok'], rejected: ['Rejected', 'bad'] };
+  let docs = { vehId: null, list: [], required: [], editable: false };
   const MISSING_LABEL = { registration_number: 'registration number', vin: 'VIN', make: 'make', model: 'model', year: 'year', mileage_km: 'mileage', transmission: 'transmission', fuel_type: 'fuel type', passenger_capacity: 'seats', colour: 'colour', declared_value_cents: 'declared value' };
   const chip = (map, st) => { const m = map[st] || [st, '']; return '<span class="nmt-chip ' + m[1] + '">' + esc(m[0]) + '</span>'; };
   const rand = (c) => c == null ? '' : (c / 100);
@@ -15250,6 +15268,7 @@ const nmTransport = (function () {
   function ownerSection() {
     if (ui.mode === 'biz') return bizForm();
     if (ui.mode === 'veh') return vehForm();
+    if (ui.mode === 'docs') return docsView();
     let h = '<div class="nmt-sec"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><h4 style="margin:0;">Your businesses and vehicles</h4><button class="nmt-btn green sm" data-act="o-biz-new">+ Register a business</button></div><div id="nmt-omsg" class="nmt-msg" style="margin:0 0 10px;"></div>';
     if (!biz.length) h += '<div class="nmt-card"><p style="margin:0;">You have not registered a business yet. Register your transport business first, then add your vehicles under it. You can register more than one business and as many vehicles as you own.</p></div>';
     h += biz.map(b => {
@@ -15259,9 +15278,10 @@ const nmTransport = (function () {
         (b.status === 'submitted' ? '<div class="nmt-note" style="background:#f1f5f9;color:#475569;">NoaMark is reviewing your business. You can add vehicles as drafts now, and submit them once the business is approved.</div>' : '') +
         '<div class="nmt-actions" style="margin-top:12px;"><button class="nmt-btn ghost sm" data-act="o-biz-edit" data-id="' + esc(b.id) + '"' + (b.status === 'suspended' ? ' disabled' : '') + '>Edit business</button><button class="nmt-btn green sm" data-act="o-veh-new" data-id="' + esc(b.id) + '"' + (blocked ? ' disabled' : '') + '>+ Add a vehicle</button></div>' +
         vs.map(v => '<div class="nmt-veh"><div><b>' + esc(v.registration_number) + '</b><small>' + esc([v.make, v.model, v.year].filter(Boolean).join(' ')) + '</small></div><div>' + chip(VEH_STATUS, v.status) + '</div><div class="nmt-actions">' +
-          ((v.status === 'draft' || v.status === 'correction_required') ? '<button class="nmt-btn ghost sm" data-act="o-veh-edit" data-id="' + esc(v.id) + '">Edit</button><button class="nmt-btn green sm" data-act="o-veh-submit" data-id="' + esc(v.id) + '">Submit for approval</button>' : '') +
+          '<button class="nmt-btn ghost sm" data-act="o-docs" data-id="' + esc(v.id) + '">Photos &amp; documents</button>' +
+          (EDITABLE.includes(v.status) ? '<button class="nmt-btn ghost sm" data-act="o-veh-edit" data-id="' + esc(v.id) + '">Edit</button><button class="nmt-btn green sm" data-act="o-veh-submit" data-id="' + esc(v.id) + '">Submit for approval</button>' : '') +
           (v.status === 'draft' ? '<button class="nmt-btn ghost sm" data-act="o-veh-del" data-id="' + esc(v.id) + '" style="color:#b91c1c;">Delete</button>' : '') +
-          '</div>' + (v.status === 'correction_required' && v.review_note ? '<div class="nmt-note" style="flex-basis:100%;">NoaMark asks you to correct: ' + esc(v.review_note) + '</div>' : '') +
+          '</div>' + ((v.status === 'correction_required' || v.status === 'documents_pending') && v.review_note ? '<div class="nmt-note" style="flex-basis:100%;">NoaMark asks: ' + esc(v.review_note) + '</div>' : '') +
           (v.review_note && (v.status === 'rejected' || v.status === 'suspended') ? '<div class="nmt-note" style="flex-basis:100%;">' + esc(v.review_note) + '</div>' : '') + '</div>').join('') + '</div>';
     }).join('') + '</div>';
     return h;
@@ -15289,9 +15309,51 @@ const nmTransport = (function () {
       inp('data-vf', 'purchase_price', 'Purchase price (R)', rand(v.purchase_price_cents), { type: 'number', step: '0.01', max: 12 }) + inp('data-vf', 'declared_value', 'Market value you declare (R)', rand(v.declared_value_cents), { type: 'number', step: '0.01', max: 12 }) +
       inp('data-vf', 'estimated_replacement', 'Estimated replacement price (R)', rand(v.estimated_replacement_cents), { type: 'number', step: '0.01', max: 12 }) + '</div>' +
       '<div class="nmt-grid2" style="margin-top:14px;">' + inp('data-vf', 'accident_history', 'Accident history (if any)', t('accident_history'), { full: true, max: 300 }) + inp('data-vf', 'service_history', 'Service history', t('service_history'), { full: true, max: 300 }) + '</div>' +
-      '<div class="nmt-note" style="margin-top:14px;background:#f1f5f9;color:#475569;">Your declared value is checked by NoaMark against the market. Photos and documents (registration papers, licence, insurance) are added in the next step of the build.</div>' +
+      '<div class="nmt-note" style="margin-top:14px;background:#f1f5f9;color:#475569;">Your declared value is checked by NoaMark against the market. After saving, open <b>Photos &amp; documents</b> to upload the required photos and papers. You can submit once everything is uploaded.</div>' +
       '<div style="margin-top:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><button class="nmt-btn" data-act="o-veh-save" data-submit="0" data-id="' + esc(v.id || '') + '">Save draft</button><button class="nmt-btn green" data-act="o-veh-save" data-submit="1" data-id="' + esc(v.id || '') + '">Save and submit for approval</button><button class="nmt-btn ghost" data-act="o-back">Cancel</button><span class="nmt-msg" id="nmt-fmsg"></span></div></div></div>';
   }
+
+  function docsView() {
+    const v = veh.find(x => x.id === docs.vehId) || {}, byKind = {}; docs.list.forEach(d => { byKind[d.kind] = d; });
+    const req = docs.required, done = req.filter(k => byKind[k]).length, optional = ['operating_licence', 'licence_disc', 'service_history', 'other_evidence'].filter(k => !req.includes(k));
+    const row = (k, isReq) => {
+      const d = byKind[k], chipHtml = d ? chip(DOC_STATUS, d.status) : '<span class="nmt-chip">' + (isReq ? 'Not uploaded' : 'Optional') + '</span>';
+      const photo = k.indexOf('photo_') === 0;
+      return '<div class="nmt-doc"><div><b>' + DOC_LABEL[k] + (isReq ? '' : ' <small>(optional)</small>') + '</b>' + (d && d.expires_on ? '<small>Expires ' + esc(d.expires_on) + '</small>' : '') + (d && d.status === 'rejected' && d.review_note ? '<div class="nmt-note">' + esc(d.review_note) + '</div>' : '') + '</div><div>' + chipHtml + '</div>' +
+        '<div class="nmt-actions">' + (d ? '<button class="nmt-btn ghost sm" data-act="o-doc-view" data-id="' + esc(d.id) + '">View</button>' : '') +
+        (docs.editable ? (EXPIRY.includes(k) ? '<input type="date" data-exp="' + k + '" value="' + esc(d && d.expires_on || '') + '" title="Expiry date">' : '') + '<input type="file" data-file="' + k + '" accept="' + (photo ? 'image/jpeg,image/png' : 'image/jpeg,image/png,application/pdf') + '"><button class="nmt-btn sm" data-act="o-doc-up" data-kind="' + k + '">' + (d ? 'Replace' : 'Upload') + '</button>' + (d && k !== 'other_evidence' ? '' : '') + (d ? '<button class="nmt-btn ghost sm" data-act="o-doc-del" data-id="' + esc(d.id) + '" style="color:#b91c1c;">Remove</button>' : '') : '') + '</div></div>';
+    };
+    return '<div class="nmt-sec"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><h4 style="margin:0;">Photos and documents · ' + esc(v.registration_number || '') + '</h4><button class="nmt-btn ghost sm" data-act="o-back">← Back</button></div>' +
+      '<div style="margin-top:10px;font-size:13px;color:var(--white-dim);">' + done + ' of ' + req.length + ' required files uploaded</div><div class="nmt-bar"><i style="width:' + Math.round(done / Math.max(1, req.length) * 100) + '%"></i></div>' +
+      (docs.editable ? '' : '<div class="nmt-note" style="background:#f1f5f9;color:#475569;margin-bottom:10px;">This vehicle is with NoaMark for review, so files cannot be changed right now.</div>') +
+      '<div id="nmt-fmsg" class="nmt-msg" style="margin:0 0 10px;"></div>' + req.map(k => row(k, true)).join('') + '<h4 style="margin-top:18px;">Optional</h4>' + optional.map(k => row(k, false)).join('') +
+      '<div class="nmt-note" style="margin-top:12px;background:#f1f5f9;color:#475569;">Photos: JPG or PNG. Papers: JPG, PNG or PDF. Maximum 3 MB each. Large photos are made smaller automatically. Your files are stored privately and only you and NoaMark can open them.</div></div>';
+  }
+  async function loadDocs(vehId) {
+    const d = await api('doc-list', { vehicle_id: vehId });
+    docs = { vehId, list: d.ok ? d.documents : [], required: d.ok ? d.required : [], editable: d.ok ? d.editable : false };
+    return d;
+  }
+  // photos are shrunk in the browser first so phone pictures fit the upload limit
+  function readAsDataURL(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('read')); r.readAsDataURL(blob); }); }
+  async function prepareFile(file) {
+    if (!file) return { error: 'Please choose a file first.' };
+    const isImg = /^image\/(jpeg|png)$/.test(file.type), isPdf = file.type === 'application/pdf';
+    if (!isImg && !isPdf) return { error: 'Please choose a JPG or PNG image, or a PDF.' };
+    if (isImg && file.size > 900000) {
+      try {
+        const url = URL.createObjectURL(file), img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img')); i.src = url; });
+        const scale = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        const data = c.toDataURL('image/jpeg', 0.82).split(',')[1];
+        if (data.length * 0.75 > 3000000) return { error: 'The image is still too large. Please use a smaller photo.' };
+        return { data };
+      } catch (e) { return { error: 'This image could not be read. Please use a JPG or PNG.' }; }
+    }
+    if (file.size > 3000000) return { error: 'The file is too large. The limit is 3 MB.' };
+    return { data: (await readAsDataURL(file)).split(',')[1] };
+  }
+  const labelsOf = (arr) => (arr || []).map(k => DOC_LABEL[k] || MISSING_LABEL[k] || k).join(', ');
   const fmsg = (text, ok) => { const m = document.getElementById('nmt-fmsg') || document.getElementById('nmt-omsg'); if (m) { m.textContent = text; m.className = 'nmt-msg ' + (ok ? 'ok' : 'err'); } };
   const collect = (attr) => { const o = {}; document.querySelectorAll('#nmt-root [' + attr + ']').forEach(i => { o[i.getAttribute(attr)] = i.value; }); return o; };
   async function loadOwner() {
@@ -15305,6 +15367,18 @@ const nmTransport = (function () {
     if (act === 'o-veh-new') { ui = { mode: 'veh', bizId: id, vehId: null }; return render(); }
     if (act === 'o-veh-edit') { ui = { mode: 'veh', bizId: null, vehId: id }; return render(); }
     if (act === 'o-back') { ui = { mode: 'list', bizId: null, vehId: null }; return render(); }
+    if (act === 'o-docs') { await loadDocs(id); ui = { mode: 'docs', bizId: null, vehId: id }; return render(); }
+    if (act === 'o-doc-view') { const d = await api('doc-url', { id }); if (!d.ok) return fmsg(d.reason || 'Could not open the file.', false); window.open(d.url, '_blank', 'noopener'); return; }
+    if (act === 'o-doc-del') { if (!confirm('Remove this file?')) return; const d = await api('doc-delete', { id }); if (!d.ok) return fmsg(d.reason || 'Could not remove.', false); await loadDocs(ui.vehId); return render(); }
+    if (act === 'o-doc-up') {
+      const kind = t.getAttribute('data-kind'), fi = document.querySelector('#nmt-root [data-file="' + kind + '"]'), ex = document.querySelector('#nmt-root [data-exp="' + kind + '"]');
+      if (EXPIRY.includes(kind) && !(ex && ex.value)) return fmsg('Please enter the expiry date first.', false);
+      fmsg('Uploading…', true);
+      const prep = await prepareFile(fi && fi.files[0]); if (prep.error) return fmsg(prep.error, false);
+      const d = await api('doc-upload', { vehicle_id: ui.vehId, kind, data: prep.data, expires_on: ex ? ex.value : null });
+      if (!d.ok) return fmsg(d.reason || 'Upload failed. Please try again.', false);
+      await loadDocs(ui.vehId); render(); return fmsg((DOC_LABEL[kind] || 'File') + ' uploaded.', true);
+    }
     if (act === 'o-biz-save') {
       const data = collect('data-bf'); fmsg('Saving…', true);
       let d;
@@ -15320,13 +15394,14 @@ const nmTransport = (function () {
       const vid = d.vehicle.id;
       if (submit) {
         const s = await api('vehicle-submit', { id: vid });
+        if (!s.ok && s.missing_docs) { await loadOwner(); await loadDocs(vid); ui = { mode: 'docs', bizId: null, vehId: vid }; render(); return fmsg('Saved. To submit, please upload: ' + labelsOf(s.missing_docs) + '.', false); }
         if (!s.ok) { await loadOwner(); ui = { mode: 'veh', bizId: null, vehId: vid }; render(); return fmsg((s.reason || 'Could not submit.') + (s.missing ? ' Missing: ' + s.missing.map(k => MISSING_LABEL[k] || k).join(', ') + '.' : ''), false); }
       }
       await loadOwner(); ui = { mode: 'list', bizId: null, vehId: null }; render(); return fmsg(submit ? 'Vehicle submitted for approval.' : 'Draft saved.', true);
     }
     if (act === 'o-veh-submit') {
       const s = await api('vehicle-submit', { id });
-      if (!s.ok) return fmsg((s.reason || 'Could not submit.') + (s.missing ? ' Missing: ' + s.missing.map(k => MISSING_LABEL[k] || k).join(', ') + '.' : ''), false);
+      if (!s.ok) return fmsg((s.reason || 'Could not submit.') + (s.missing ? ' Missing: ' + s.missing.map(k => MISSING_LABEL[k] || k).join(', ') + '.' : '') + (s.missing_docs ? ' Still to upload: ' + labelsOf(s.missing_docs) + '.' : ''), false);
       await loadOwner(); render(); return fmsg('Vehicle submitted for approval.', true);
     }
     if (act === 'o-veh-del') {
@@ -15442,7 +15517,7 @@ async function admSetTransportRole(id, status) {
 // ──────────────────────────────────────────────────
 let nmtvTab = 'businesses';
 const NMTV_BIZ_FILTERS = [['submitted', 'Waiting for approval'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['suspended', 'Suspended']];
-const NMTV_VEH_FILTERS = [['submitted', 'Submitted'], ['documents_pending', 'Documents needed'], ['identity_review', 'Identity review'], ['valuation_pending', 'Valuation'], ['inspection_pending', 'Inspection'], ['correction_required', 'Correction needed'], ['approved', 'Approved'], ['suspended', 'Suspended'], ['rejected', 'Rejected']];
+const NMTV_VEH_FILTERS = [['submitted', 'Submitted'], ['documents_pending', 'Documents needed'], ['identity_review', 'Identity review'], ['valuation_pending', 'Valuation'], ['inspection_pending', 'Inspection'], ['correction_required', 'Correction needed'], ['approved', 'Approved (not yet active)'], ['active', 'Active'], ['expired', 'Expired'], ['suspended', 'Suspended'], ['rejected', 'Rejected']];
 function nmtvMoney(c) { return c == null ? 'n/a' : 'R' + (c / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function admReviewTab(tab) {
   nmtvTab = tab;
@@ -15454,6 +15529,7 @@ function admReviewTab(tab) {
 }
 async function admLoadTransportReview() {
   const list = document.getElementById('nmtv-list'); if (!list) return;
+  nmtrCall('transport-expiry-sweep', {}); // stops vehicles whose required papers have expired
   const sel = document.getElementById('nmtv-filter');
   if (!sel.options.length) { sel.innerHTML = NMTV_BIZ_FILTERS.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join(''); }
   const status = sel.value; list.innerHTML = '<div class="nmtv-empty">Loading…</div>';
@@ -15484,9 +15560,60 @@ async function admLoadTransportReview() {
         '<div class="nmtv-acts" style="margin-top:10px;">' + (v.status !== 'approved' ? '<button class="go" onclick="admSetVehicle(\'' + E(v.id) + '\',\'approved\')">Approve</button>' : '') +
         stages.map(x => '<button onclick="admSetVehicle(\'' + E(v.id) + '\',\'' + x[0] + '\')">' + x[1] + '</button>').join('') +
         (v.status !== 'correction_required' ? '<button onclick="admSetVehicle(\'' + E(v.id) + '\',\'correction_required\')">Ask for correction</button>' : '') +
-        (v.status !== 'rejected' ? '<button class="no" onclick="admSetVehicle(\'' + E(v.id) + '\',\'rejected\')">Reject</button>' : '') + (v.status === 'approved' ? '<button class="no" onclick="admSetVehicle(\'' + E(v.id) + '\',\'suspended\')">Suspend</button>' : '') + '</div></div>';
+        (v.status !== 'rejected' ? '<button class="no" onclick="admSetVehicle(\'' + E(v.id) + '\',\'rejected\')">Reject</button>' : '') + (v.status === 'approved' ? '<button class="no" onclick="admSetVehicle(\'' + E(v.id) + '\',\'suspended\')">Suspend</button>' : '') + '<button onclick="admToggleVehicleDetail(\'' + E(v.id) + '\')" style="margin-left:auto;">Full review: files, valuation, inspection ▾</button></div><div id="nmtv-detail-' + E(v.id) + '"></div></div>';
     }).join('');
   }
+}
+
+// full review panel for one vehicle (files, valuation, flags, inspection, activation)
+async function admToggleVehicleDetail(id) {
+  const box = document.getElementById('nmtv-detail-' + id); if (!box) return;
+  if (box.getAttribute('data-open') === '1') { box.setAttribute('data-open', '0'); box.innerHTML = ''; return; }
+  box.setAttribute('data-open', '1'); box.innerHTML = '<div class="nmtv-empty">Loading…</div>';
+  const d = await nmtrCall('transport-vehicle-detail', { id }); const E = nmEscapeHtml;
+  if (!d.ok) { box.innerHTML = '<div class="nmtv-empty">' + E(d.reason || 'Could not load.') + '</div>'; return; }
+  const v = d.vehicle, money = nmtvMoney, kinds = d.required, have = {}; d.documents.forEach(x => { have[x.kind] = x; });
+  const label = (k) => k.replace(/_/g, ' ');
+  const docRows = d.documents.map(x => '<div class="nmtv-doc"><div><b style="font-size:13px;text-transform:capitalize;">' + E(label(x.kind)) + '</b> <span class="nmtv-pill">' + E(x.status) + '</span>' + (x.expires_on ? ' <small style="color:#94a3b8;">expires ' + E(x.expires_on) + '</small>' : '') + (x.review_note ? '<div style="color:#fbbf24;font-size:12px;">' + E(x.review_note) + '</div>' : '') + '</div><div class="nmtv-acts"><button onclick="admViewDoc(\'' + E(x.id) + '\')">View</button>' + (x.status !== 'accepted' ? '<button class="go" onclick="admReviewDoc(\'' + E(x.id) + '\',\'accepted\',\'' + E(id) + '\')">Accept</button>' : '') + (x.status !== 'rejected' ? '<button class="no" onclick="admReviewDoc(\'' + E(x.id) + '\',\'rejected\',\'' + E(id) + '\')">Reject</button>' : '') + '</div></div>').join('');
+  const missing = kinds.filter(k => !have[k]);
+  const val = d.valuations[0];
+  box.innerHTML = '<div class="nmtv-detail">' +
+    '<h5>Files (' + d.documents.length + ')</h5>' + (docRows || '<div style="color:#94a3b8;">No files uploaded.</div>') + (missing.length ? '<div class="nmtv-warn">Still missing: ' + E(missing.map(label).join(', ')) + '</div>' : '') +
+    '<h5>Valuation' + (d.category ? ' · category: ' + E(d.category.name) : '') + '</h5>' +
+    (val ? '<div style="margin-bottom:6px;">Latest: market ' + money(val.estimated_low_cents) + ' to ' + money(val.estimated_high_cents) + ', verified ' + money(val.verified_value_cents) + ', insured ' + money(val.insured_value_cents) + ', expected resale ' + money(val.expected_resale_cents) + (val.flagged ? ' <span class="nmtv-pill" style="color:#fbbf24;">flagged</span>' : '') + '<br><small style="color:#94a3b8;">by ' + E(val.reviewer || '') + ' on ' + new Date(val.created_at).toLocaleDateString('en-GB') + (d.valuations.length > 1 ? ' · ' + (d.valuations.length - 1) + ' earlier assessment(s) kept' : '') + '</small></div>' : '<div style="color:#94a3b8;margin-bottom:6px;">No valuation recorded yet. Owner declared ' + money(v.declared_value_cents) + '.</div>') +
+    '<div class="nmtv-form" id="nmtv-val-' + E(id) + '"><div><label>Market low (R)</label><input type="number" step="0.01" data-k="estimated_low"></div><div><label>Market high (R)</label><input type="number" step="0.01" data-k="estimated_high"></div><div><label>Verified value (R)</label><input type="number" step="0.01" data-k="verified_value"></div><div><label>Insured value (R)</label><input type="number" step="0.01" data-k="insured_value"></div><div><label>Expected resale (R)</label><input type="number" step="0.01" data-k="expected_resale"></div><div style="grid-column:1/-1;"><label>Source / note</label><input data-k="note" maxlength="500"></div></div><div class="nmtv-acts"><button class="go" onclick="admSaveValuation(\'' + E(id) + '\')">Save valuation</button></div>' +
+    '<h5>Review flags</h5>' + (d.flags.length ? d.flags.map(f => '<div class="nmtv-doc"><div><b style="font-size:13px;">' + E(label(f.kind)) + '</b> <span class="nmtv-pill">' + E(f.status) + '</span><div style="color:#cbd5e1;font-size:12px;">' + E(f.details || '') + (f.resolution_note ? ' · Resolved: ' + E(f.resolution_note) : '') + '</div></div>' + (f.status === 'open' ? '<div class="nmtv-acts"><button class="go" onclick="admResolveFlag(\'' + E(f.id) + '\',\'cleared\',\'' + E(id) + '\')">Clear</button><button class="no" onclick="admResolveFlag(\'' + E(f.id) + '\',\'confirmed\',\'' + E(id) + '\')">Confirm concern</button></div>' : '') + '</div>').join('') : '<div style="color:#94a3b8;">No flags.</div>') +
+    '<div class="nmtv-acts" style="margin-top:6px;"><button onclick="admAddFlag(\'' + E(id) + '\')">+ Raise a concern</button></div>' +
+    '<h5>Inspection</h5>' + (d.inspections.length ? d.inspections.slice(0, 3).map(i => '<div style="margin-bottom:4px;">' + E(i.inspected_on) + ' · <b style="text-transform:uppercase;">' + E(i.result) + '</b> · ' + E(i.inspector || '') + (i.notes ? ' · ' + E(i.notes) : '') + '</div>').join('') : '<div style="color:#94a3b8;">None recorded.</div>') +
+    '<div class="nmtv-form" id="nmtv-insp-' + E(id) + '"><div><label>Date</label><input type="date" data-k="inspected_on"></div><div><label>Result</label><select data-k="result"><option value="pass">Pass</option><option value="conditional">Conditional</option><option value="fail">Fail</option></select></div><div><label>Inspector</label><input data-k="inspector" maxlength="120"></div><div style="grid-column:1/-1;"><label>Notes</label><input data-k="notes" maxlength="800"></div></div><div class="nmtv-acts"><button class="go" onclick="admSaveInspection(\'' + E(id) + '\')">Save inspection</button></div>' +
+    '<h5>Activation</h5><div style="margin-bottom:8px;"><label style="cursor:pointer;"><input type="checkbox" ' + (v.operating_licence_required ? 'checked ' : '') + 'onchange="admOpLic(\'' + E(id) + '\',this.checked)"> An operating licence is required for this vehicle</label></div>' +
+    (d.unmet ? (d.unmet.length ? '<div class="nmtv-warn">Not ready to activate:<ul class="nmtv-list" style="margin:6px 0 0 18px;padding:0;">' + d.unmet.map(u => '<li>' + E(u) + '</li>').join('') + '</ul></div>' : '<div class="nmtv-acts"><button class="go" onclick="admActivate(\'' + E(id) + '\')">Activate vehicle</button><span style="color:#4ade80;font-size:12px;">All checks complete.</span></div>') : '<div style="color:#94a3b8;">Approve the vehicle first, then it can be activated once all checks are complete.</div>') +
+    '<h5>History</h5>' + d.history.slice(0, 8).map(h => '<div style="color:#cbd5e1;font-size:12px;">' + new Date(h.created_at).toLocaleString('en-GB') + ' · ' + E((h.from_status || 'new') + ' to ' + h.to_status) + ' · ' + E(h.actor_role || '') + (h.note ? ' · ' + E(h.note) : '') + '</div>').join('') + '</div>';
+}
+async function admViewDoc(id) { const d = await nmtrCall('transport-doc-url', { id }); if (!d.ok) { alert(d.reason || 'Could not open.'); return; } window.open(d.url, '_blank', 'noopener'); }
+async function admReviewDoc(id, status, vid) {
+  let note = '';
+  if (status === 'rejected') { note = prompt('Why is this file rejected? (the owner will see this)') || ''; if (!note.trim()) return; }
+  const d = await nmtrCall('transport-doc-set', { id, status, note }); if (!d.ok) { alert(d.reason || 'Could not update.'); return; }
+  const box = document.getElementById('nmtv-detail-' + vid); if (box) { box.setAttribute('data-open', '0'); } admToggleVehicleDetail(vid);
+}
+function admCollect(boxId) { const o = {}; document.querySelectorAll('#' + boxId + ' [data-k]').forEach(i => { o[i.getAttribute('data-k')] = i.value; }); return o; }
+async function admReopen(vid) { const box = document.getElementById('nmtv-detail-' + vid); if (box) box.setAttribute('data-open', '0'); await admToggleVehicleDetail(vid); }
+async function admSaveValuation(vid) {
+  const d = await nmtrCall('transport-valuation-save', { vehicle_id: vid, ...admCollect('nmtv-val-' + vid) });
+  if (!d.ok) { alert(d.reason || 'Could not save.'); return; }
+  if (d.flagged) alert('Saved. The declared value is more than 15% above the market estimate, so a review flag was raised. Resolve it before activation.');
+  admReopen(vid);
+}
+async function admResolveFlag(id, status, vid) { const note = prompt(status === 'cleared' ? 'How was this resolved?' : 'Record what was confirmed:') || ''; if (!note.trim()) return; const d = await nmtrCall('transport-flag-set', { id, status, note }); if (!d.ok) { alert(d.reason || 'Could not update.'); return; } admReopen(vid); }
+async function admAddFlag(vid) { const details = prompt('Describe the concern:') || ''; if (!details.trim()) return; const d = await nmtrCall('transport-flag-add', { vehicle_id: vid, kind: 'other', details }); if (!d.ok) { alert(d.reason || 'Could not save.'); return; } admReopen(vid); }
+async function admSaveInspection(vid) { const d = await nmtrCall('transport-inspection-save', { vehicle_id: vid, ...admCollect('nmtv-insp-' + vid) }); if (!d.ok) { alert(d.reason || 'Could not save.'); return; } admReopen(vid); }
+async function admOpLic(vid, required) { const d = await nmtrCall('transport-vehicle-oplic', { id: vid, required }); if (!d.ok) { alert(d.reason || 'Could not update.'); return; } admReopen(vid); }
+async function admActivate(vid) {
+  if (!confirm('Activate this vehicle? It will be able to receive bookings.')) return;
+  const d = await nmtrCall('transport-vehicle-activate', { id: vid });
+  if (!d.ok) { alert((d.reason || 'Could not activate.') + (d.unmet ? '\n\n' + d.unmet.join('\n') : '')); admReopen(vid); return; }
+  admLoadTransportReview();
 }
 async function admSetBusiness(id, status) {
   let note = '';
