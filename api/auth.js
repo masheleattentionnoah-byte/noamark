@@ -352,6 +352,10 @@ async function handleAdmin(req, body) {
     if (!vehicle) return { status: 200, json: { ok: false, reason: 'Vehicle not found.' } };
     if (vehicle.status === 'draft') return { status: 200, json: { ok: false, reason: 'This vehicle is still a draft. The owner has not submitted it.' } };
     if (status === 'approved') {
+      const dr = await supaFetch(`vehicle_documents?vehicle_id=eq.${vehicle.id}&select=kind,status,expires_on`);
+      const docs = dr.ok ? await dr.json() : [];
+      const bad = [...REQUIRED_DOC_KINDS, ...(vehicle.operating_licence_required ? ['operating_licence'] : [])].filter(k => { const d = docs.find(x => x.kind === k); return !d || d.status !== 'accepted' || (d.expires_on && d.expires_on < todayStr()); });
+      if (bad.length) return { status: 200, json: { ok: false, reason: 'All required photos and documents must be accepted (and not expired) before approval.', unmet: bad.map(k => k.replace(/_/g, ' ')) } };
       const br = await supaFetch(`businesses?id=eq.${vehicle.business_id}&select=status&limit=1`);
       const biz = br.ok ? (await br.json())[0] : null;
       if (!biz || biz.status !== 'approved') return { status: 200, json: { ok: false, reason: 'The business must be approved before its vehicles can be approved.' } };
@@ -361,6 +365,153 @@ async function handleAdmin(req, body) {
     await recordVehicleStatus(id, vehicle.status, status, claims.id, 'admin', cleanNote);
     await logAudit(claims.id, 'admin', 'vehicle.status', 'vehicles', id, { from: vehicle.status, to: status });
     return { status: 200, json: { ok: true, vehicle: (await upd.json())[0] } };
+  }
+
+
+  // ── Phase 4: vehicle review tools (admin side) ──
+  if (action === 'transport-vehicle-detail') {
+    if (!UUID_RE.test(String(body.id || ''))) return { status: 400, json: { ok: false, reason: 'Missing or invalid id' } };
+    const vr = await supaFetch(`vehicles?id=eq.${body.id}&select=*&limit=1`);
+    if (!vr.ok) throw new Error(await vr.text());
+    const vehicle = (await vr.json())[0];
+    if (!vehicle) return { status: 200, json: { ok: false, reason: 'Vehicle not found.' } };
+    const get = async (q) => { const r = await supaFetch(q); return r.ok ? await r.json() : []; };
+    const [documents, valuations, flags, inspections, history, cats] = await Promise.all([
+      get(`vehicle_documents?vehicle_id=eq.${vehicle.id}&select=id,kind,mime_type,size_bytes,expires_on,status,review_note,created_at&order=created_at.asc`),
+      get(`vehicle_valuations?vehicle_id=eq.${vehicle.id}&select=*&order=created_at.desc`),
+      get(`fraud_flags?vehicle_id=eq.${vehicle.id}&select=*&order=created_at.desc`),
+      get(`vehicle_inspections?vehicle_id=eq.${vehicle.id}&select=*&order=inspected_on.desc`),
+      get(`vehicle_status_history?vehicle_id=eq.${vehicle.id}&select=*&order=created_at.desc`),
+      get('vehicle_categories?select=id,name'),
+    ]);
+    const unmet = vehicle.status === 'approved' || vehicle.status === 'active' ? await activationCheck(vehicle) : null;
+    const category = cats.find(c => c.id === vehicle.category_id) || null;
+    return { status: 200, json: { ok: true, vehicle, documents, valuations, flags, inspections, history, category, required: [...REQUIRED_DOC_KINDS, ...(vehicle.operating_licence_required ? ['operating_licence'] : [])], unmet } };
+  }
+
+  if (action === 'transport-doc-url') {
+    if (!UUID_RE.test(String(body.id || ''))) return { status: 400, json: { ok: false, reason: 'Missing or invalid id' } };
+    const dr = await supaFetch(`vehicle_documents?id=eq.${body.id}&select=storage_path,mime_type&limit=1`);
+    const doc = dr.ok ? (await dr.json())[0] : null;
+    if (!doc) return { status: 200, json: { ok: false, reason: 'File not found.' } };
+    return { status: 200, json: { ok: true, url: await storageSign(doc.storage_path, 300), mime_type: doc.mime_type } };
+  }
+
+  if (action === 'transport-doc-set') {
+    const { id, status, note } = body;
+    if (!UUID_RE.test(String(id || ''))) return { status: 400, json: { ok: false, reason: 'Missing or invalid id' } };
+    if (!['accepted', 'rejected'].includes(status)) return { status: 400, json: { ok: false, reason: 'Invalid status' } };
+    const n = cleanText(note, 500);
+    if (status === 'rejected' && !n) return { status: 200, json: { ok: false, reason: 'Please tell the owner why this file was rejected.' } };
+    const upd = await supaFetch(`vehicle_documents?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status, review_note: n || null, reviewed_by: claims.email || 'admin', reviewed_at: new Date().toISOString() }) });
+    if (!upd.ok) throw new Error(await upd.text());
+    const done = await upd.json().catch(() => []);
+    if (!done.length) return { status: 200, json: { ok: false, reason: 'File not found.' } };
+    await logAudit(claims.id, 'admin', 'document.review', 'vehicle_documents', id, { status, kind: done[0].kind });
+    return { status: 200, json: { ok: true } };
+  }
+
+  if (action === 'transport-valuation-save') {
+    const vr = await supaFetch(`vehicles?id=eq.${body.vehicle_id}&select=*&limit=1`);
+    const vehicle = UUID_RE.test(String(body.vehicle_id || '')) && vr.ok ? (await vr.json())[0] : null;
+    if (!vehicle) return { status: 200, json: { ok: false, reason: 'Vehicle not found.' } };
+    const f = {}; const names = [['estimated_low', 'estimated_low_cents', 'Estimated low'], ['estimated_high', 'estimated_high_cents', 'Estimated high'], ['verified_value', 'verified_value_cents', 'Verified value'], ['insured_value', 'insured_value_cents', 'Insured value'], ['expected_resale', 'expected_resale_cents', 'Expected resale value']];
+    for (const [k, col, label] of names) { const r = randToCents(body[k], label); if (!r.ok) return { status: 200, json: { ok: false, reason: r.reason } }; f[col] = r.value; }
+    if (f.estimated_low_cents != null && f.estimated_high_cents != null && f.estimated_low_cents > f.estimated_high_cents) return { status: 200, json: { ok: false, reason: 'The low estimate cannot be above the high estimate.' } };
+    if (f.verified_value_cents == null && f.estimated_high_cents == null) return { status: 200, json: { ok: false, reason: 'Enter a verified value or a market estimate.' } };
+    // review trigger: declared value more than 15% above the top of the market estimate (a prompt to look closer, not proof of fraud)
+    const flagged = f.estimated_high_cents != null && vehicle.declared_value_cents != null && vehicle.declared_value_cents * 100 > f.estimated_high_cents * 115;
+    const ins = await supaFetch('vehicle_valuations', { method: 'POST', body: JSON.stringify({ vehicle_id: vehicle.id, ...f, declared_value_cents: vehicle.declared_value_cents, flagged, source_note: cleanText(body.note, 500) || null, reviewer: claims.email || 'admin' }) });
+    if (!ins.ok) throw new Error(await ins.text());
+    const valuation = (await ins.json())[0];
+    if (flagged) {
+      const open = await supaFetch(`fraud_flags?vehicle_id=eq.${vehicle.id}&kind=eq.value_mismatch&status=eq.open&select=id&limit=1`);
+      const exists = open.ok ? (await open.json())[0] : null;
+      if (!exists) {
+        const pct = Math.round((vehicle.declared_value_cents / f.estimated_high_cents - 1) * 100);
+        await supaFetch('fraud_flags', { method: 'POST', prefer: 'return=minimal', body: JSON.stringify({ vehicle_id: vehicle.id, kind: 'value_mismatch', status: 'open', details: `Declared value is ${pct}% above the top of the market estimate.`, raised_by: claims.email || 'admin' }) });
+      }
+    }
+    const category = await assignCategory(vehicle.id, f.verified_value_cents != null ? f.verified_value_cents : vehicle.declared_value_cents);
+    await logAudit(claims.id, 'admin', 'valuation.save', 'vehicles', vehicle.id, { flagged });
+    return { status: 200, json: { ok: true, valuation, flagged, category: category ? category.name : null } };
+  }
+
+  if (action === 'transport-flag-add') {
+    const kinds = ['value_mismatch', 'duplicate_vin', 'duplicate_registration', 'document_suspect', 'other'];
+    if (!UUID_RE.test(String(body.vehicle_id || '')) || !kinds.includes(body.kind)) return { status: 400, json: { ok: false, reason: 'Invalid flag.' } };
+    const details = cleanText(body.details, 500);
+    if (!details) return { status: 200, json: { ok: false, reason: 'Please describe the concern.' } };
+    const ins = await supaFetch('fraud_flags', { method: 'POST', body: JSON.stringify({ vehicle_id: body.vehicle_id, kind: body.kind, status: 'open', details, raised_by: claims.email || 'admin' }) });
+    if (!ins.ok) throw new Error(await ins.text());
+    await logAudit(claims.id, 'admin', 'flag.add', 'vehicles', body.vehicle_id, { kind: body.kind });
+    return { status: 200, json: { ok: true } };
+  }
+
+  if (action === 'transport-flag-set') {
+    const { id, status, note } = body;
+    if (!UUID_RE.test(String(id || ''))) return { status: 400, json: { ok: false, reason: 'Missing or invalid id' } };
+    if (!['cleared', 'confirmed'].includes(status)) return { status: 400, json: { ok: false, reason: 'Invalid status' } };
+    const n = cleanText(note, 500);
+    if (!n) return { status: 200, json: { ok: false, reason: 'Please record how this was resolved.' } };
+    const upd = await supaFetch(`fraud_flags?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status, resolution_note: n, resolved_by: claims.email || 'admin', resolved_at: new Date().toISOString() }) });
+    if (!upd.ok) throw new Error(await upd.text());
+    if (!(await upd.json().catch(() => [])).length) return { status: 200, json: { ok: false, reason: 'Flag not found.' } };
+    await logAudit(claims.id, 'admin', 'flag.resolve', 'fraud_flags', id, { status });
+    return { status: 200, json: { ok: true } };
+  }
+
+  if (action === 'transport-inspection-save') {
+    if (!UUID_RE.test(String(body.vehicle_id || ''))) return { status: 400, json: { ok: false, reason: 'Missing or invalid id' } };
+    if (!['pass', 'fail', 'conditional'].includes(body.result)) return { status: 200, json: { ok: false, reason: 'Please choose pass, fail or conditional.' } };
+    const date = String(body.inspected_on || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date)) || date > todayStr()) return { status: 200, json: { ok: false, reason: 'Please enter a valid inspection date (not in the future).' } };
+    const rw = body.roadworthy_expiry ? String(body.roadworthy_expiry) : null;
+    if (rw && (!/^\d{4}-\d{2}-\d{2}$/.test(rw) || isNaN(Date.parse(rw)))) return { status: 200, json: { ok: false, reason: 'Invalid roadworthy expiry date.' } };
+    const ins = await supaFetch('vehicle_inspections', { method: 'POST', body: JSON.stringify({ vehicle_id: body.vehicle_id, inspector: cleanText(body.inspector, 120) || claims.email || 'admin', inspected_on: date, result: body.result, notes: cleanText(body.notes, 800) || null, roadworthy_expiry: rw }) });
+    if (!ins.ok) throw new Error(await ins.text());
+    await logAudit(claims.id, 'admin', 'inspection.save', 'vehicles', body.vehicle_id, { result: body.result });
+    return { status: 200, json: { ok: true } };
+  }
+
+  if (action === 'transport-vehicle-oplic') {
+    if (!UUID_RE.test(String(body.id || ''))) return { status: 400, json: { ok: false, reason: 'Missing or invalid id' } };
+    const upd = await supaFetch(`vehicles?id=eq.${body.id}`, { method: 'PATCH', body: JSON.stringify({ operating_licence_required: body.required === true }) });
+    if (!upd.ok) throw new Error(await upd.text());
+    await logAudit(claims.id, 'admin', 'vehicle.oplic', 'vehicles', body.id, { required: body.required === true });
+    return { status: 200, json: { ok: true } };
+  }
+
+  if (action === 'transport-vehicle-activate') {
+    if (!UUID_RE.test(String(body.id || ''))) return { status: 400, json: { ok: false, reason: 'Missing or invalid id' } };
+    const vr = await supaFetch(`vehicles?id=eq.${body.id}&select=*&limit=1`);
+    const vehicle = vr.ok ? (await vr.json())[0] : null;
+    if (!vehicle) return { status: 200, json: { ok: false, reason: 'Vehicle not found.' } };
+    const unmet = await activationCheck(vehicle);
+    if (unmet.length) return { status: 200, json: { ok: false, reason: 'This vehicle cannot be activated yet.', unmet } };
+    const upd = await supaFetch(`vehicles?id=eq.${vehicle.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'active', review_note: null, reviewed_by: claims.email || 'admin', reviewed_at: new Date().toISOString() }) });
+    if (!upd.ok) throw new Error(await upd.text());
+    await recordVehicleStatus(vehicle.id, vehicle.status, 'active', claims.id, 'admin', 'All checks complete');
+    await logAudit(claims.id, 'admin', 'vehicle.activate', 'vehicles', vehicle.id, {});
+    return { status: 200, json: { ok: true, vehicle: (await upd.json())[0] } };
+  }
+
+  // vehicles whose required papers have expired stop being active (run whenever the review screen opens)
+  if (action === 'transport-expiry-sweep') {
+    const dr = await supaFetch(`vehicle_documents?expires_on=lt.${todayStr()}&kind=in.(roadworthy,insurance,operating_licence,licence_disc)&select=vehicle_id,kind`);
+    if (dr.status === 404) return NOT_SET_UP;
+    const docs = dr.ok ? await dr.json() : [];
+    const ids = [...new Set(docs.map(d => d.vehicle_id))];
+    let expired = 0;
+    if (ids.length) {
+      const vr = await supaFetch(`vehicles?id=in.(${ids.join(',')})&status=eq.active&select=id,status`);
+      for (const v of (vr.ok ? await vr.json() : [])) {
+        await supaFetch(`vehicles?id=eq.${v.id}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify({ status: 'expired', review_note: 'A required document has expired. Upload a valid one and resubmit.' }) });
+        await recordVehicleStatus(v.id, 'active', 'expired', 'system', 'system', 'Document expired');
+        expired++;
+      }
+    }
+    return { status: 200, json: { ok: true, expired } };
   }
 
   return { status: 400, json: { ok: false, reason: 'Unknown action' } };
@@ -434,7 +585,8 @@ const NOT_SET_UP = { status: 200, json: { ok: false, reason: 'Transport is not s
 
 // ── Transport Phase 3 (part 1): businesses and vehicles ──
 const BUSINESS_TYPES = ['sole_proprietor', 'company', 'partnership', 'other'];
-const VEHICLE_EDITABLE = ['draft', 'correction_required'];
+// statuses in which the owner may change details, upload files and (re)submit
+const VEHICLE_EDITABLE = ['draft', 'correction_required', 'documents_pending', 'expired'];
 const ADMIN_VEHICLE_TARGETS = ['documents_pending', 'identity_review', 'valuation_pending', 'inspection_pending', 'correction_required', 'approved', 'rejected', 'suspended'];
 const ADMIN_BUSINESS_TARGETS = ['submitted', 'approved', 'rejected', 'suspended'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -519,6 +671,95 @@ async function recordVehicleStatus(vehicleId, from, to, actorId, actorRole, note
   } catch (e) { console.error('vehicle history failed:', e.message); }
 }
 const DUPLICATE = { status: 200, json: { ok: false, reason: 'A vehicle with this VIN or registration number is already registered on NoaMark. If this is your vehicle, please contact support.' } };
+
+// ── Transport Phase 4: documents, photos, valuation, inspections, activation ──
+const DOC_BUCKET = 'transport-docs';
+const PHOTO_KINDS = ['photo_front', 'photo_rear', 'photo_left', 'photo_right', 'photo_interior', 'photo_dashboard'];
+const DOC_KINDS = ['registration_papers', 'roadworthy', 'insurance', 'operating_licence', 'licence_disc', 'service_history', 'other_evidence'];
+const EXPIRY_KINDS = ['roadworthy', 'insurance', 'operating_licence', 'licence_disc'];
+const REQUIRED_DOC_KINDS = [...PHOTO_KINDS, 'registration_papers', 'roadworthy', 'insurance'];
+const DOC_UPLOAD_STATUSES = VEHICLE_EDITABLE;
+const MAX_FILE_BYTES = 3000000;
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+async function storageFetch(path, opts = {}) {
+  const base = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
+  return fetch(`${base}/storage/v1/${path}`, { ...opts, headers: { apikey: key, Authorization: `Bearer ${key}`, ...(opts.headers || {}) } });
+}
+async function storagePut(path, buffer, mime) {
+  const r = await storageFetch(`object/${DOC_BUCKET}/${path}`, { method: 'POST', headers: { 'Content-Type': mime, 'x-upsert': 'false' }, body: buffer });
+  if (!r.ok) throw new Error('storage upload failed: ' + (await r.text()));
+}
+async function storageRemove(path) {
+  try { await storageFetch(`object/${DOC_BUCKET}/${path}`, { method: 'DELETE' }); } catch (e) { console.error('storage delete failed:', e.message); }
+}
+async function storageSign(path, seconds = 300) {
+  const r = await storageFetch(`object/sign/${DOC_BUCKET}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: seconds }) });
+  if (!r.ok) throw new Error('storage sign failed: ' + (await r.text()));
+  const d = await r.json();
+  const u = d.signedURL || d.signedUrl || '';
+  if (!u) throw new Error('storage sign returned no link');
+  if (/^https?:/i.test(u)) return u;
+  return `${process.env.SUPABASE_URL}/storage/v1${u.replace(/^\/storage\/v1/, '')}`;
+}
+function sniffMime(buf) {
+  if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (buf.length > 5 && buf.subarray(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
+  return null;
+}
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };
+const randToCentsOrNull = (v, label) => randToCents(v, label);
+
+// everything that still stands between a vehicle and "active"
+async function activationCheck(vehicle) {
+  const unmet = [];
+  if (vehicle.status !== 'approved') unmet.push('The vehicle must be approved first.');
+  const [br, dr, vr, fr, ir] = await Promise.all([
+    supaFetch(`businesses?id=eq.${vehicle.business_id}&select=status,owner_user_id&limit=1`),
+    supaFetch(`vehicle_documents?vehicle_id=eq.${vehicle.id}&select=kind,status,expires_on`),
+    supaFetch(`vehicle_valuations?vehicle_id=eq.${vehicle.id}&select=*&order=created_at.desc&limit=1`),
+    supaFetch(`fraud_flags?vehicle_id=eq.${vehicle.id}&status=eq.open&select=id,kind`),
+    supaFetch(`vehicle_inspections?vehicle_id=eq.${vehicle.id}&select=*&order=inspected_on.desc&limit=1`),
+  ]);
+  const biz = br.ok ? (await br.json())[0] : null;
+  if (!biz || biz.status !== 'approved') unmet.push('The business must be approved.');
+  if (biz) {
+    const rr = await supaFetch(`user_roles?user_id=eq.${encodeURIComponent(biz.owner_user_id)}&role=eq.owner&select=status&limit=1`);
+    const role = rr.ok ? (await rr.json())[0] : null;
+    if (!role || role.status !== 'active') unmet.push('The owner account must be active.');
+  }
+  const docs = dr.ok ? await dr.json() : [];
+  const t = todayStr();
+  const need = [...REQUIRED_DOC_KINDS];
+  if (vehicle.operating_licence_required) need.push('operating_licence');
+  for (const kind of need) {
+    const d = docs.find(x => x.kind === kind);
+    if (!d) unmet.push(`Missing: ${kind.replace(/_/g, ' ')}.`);
+    else if (d.status !== 'accepted') unmet.push(`Not yet accepted: ${kind.replace(/_/g, ' ')}.`);
+    else if (d.expires_on && d.expires_on < t) unmet.push(`Expired: ${kind.replace(/_/g, ' ')}.`);
+  }
+  for (const d of docs) { if (d.expires_on && d.expires_on < t && !need.includes(d.kind) && d.kind !== 'other_evidence' && d.kind !== 'service_history') unmet.push(`Expired: ${d.kind.replace(/_/g, ' ')}.`); }
+  const val = vr.ok ? (await vr.json())[0] : null;
+  if (!val) unmet.push('A valuation must be recorded.');
+  else if (val.verified_value_cents == null && val.estimated_high_cents == null) unmet.push('The valuation needs a verified value or a market estimate.');
+  const flags = fr.ok ? await fr.json() : [];
+  if (flags.length) unmet.push(`${flags.length} open review flag${flags.length > 1 ? 's' : ''} must be resolved.`);
+  const insp = ir.ok ? (await ir.json())[0] : null;
+  if (!insp) unmet.push('An inspection must be recorded.');
+  else if (insp.result !== 'pass') unmet.push('The latest inspection did not pass.');
+  else if (insp.inspected_on < new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10)) unmet.push('The latest inspection is older than 12 months.');
+  return unmet;
+}
+async function assignCategory(vehicleId, cents) {
+  if (cents == null) return null;
+  const r = await supaFetch('vehicle_categories?active=eq.true&select=id,name,min_value_cents,max_value_cents&order=sort_order.asc');
+  if (!r.ok) return null;
+  const cats = await r.json();
+  const hit = cats.find(c => cents >= c.min_value_cents && (c.max_value_cents == null || cents < c.max_value_cents));
+  await supaFetch(`vehicles?id=eq.${vehicleId}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify({ category_id: hit ? hit.id : null }) });
+  return hit || null;
+}
 
 async function handleTransport(req, body) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -651,7 +892,7 @@ async function handleTransport(req, body) {
     const cleaned = cleanVehicle(body.vehicle); if (!cleaned.ok) return { status: 200, json: { ok: false, reason: cleaned.reason } };
     if (!cleaned.value.registration_number || !cleaned.value.vin) return { status: 200, json: { ok: false, reason: 'The registration number and VIN are required.' } };
     const ins = await supaFetch('vehicles', { method: 'POST', body: JSON.stringify({ ...cleaned.value, business_id: biz.id, status: 'draft' }) });
-    if (ins.status === 409) return DUPLICATE;
+    if (ins.status === 409) { await logAudit(claims.id, claims.role, 'vehicle.duplicate_attempt', 'businesses', biz.id, {}); return DUPLICATE; }
     if (!ins.ok) throw new Error(await ins.text());
     const vehicle = (await ins.json())[0];
     await recordVehicleStatus(vehicle.id, null, 'draft', claims.id, claims.role, 'Vehicle created');
@@ -695,6 +936,12 @@ async function handleTransport(req, body) {
     if (own.business.status !== 'approved') return { status: 200, json: { ok: false, reason: 'Your business must be approved by NoaMark before you can submit a vehicle.' } };
     const missing = VEHICLE_REQUIRED.filter(k => v[k] === null || v[k] === undefined || v[k] === '');
     if (missing.length) return { status: 200, json: { ok: false, reason: 'Please complete all required vehicle details before submitting.', missing } };
+    const dr = await supaFetch(`vehicle_documents?vehicle_id=eq.${v.id}&select=kind,expires_on`);
+    const docs = dr.ok ? await dr.json() : [];
+    const have = new Set(docs.map(d => d.kind));
+    const missingDocs = [...REQUIRED_DOC_KINDS, ...(v.operating_licence_required ? ['operating_licence'] : [])].filter(k => !have.has(k));
+    if (missingDocs.length) return { status: 200, json: { ok: false, reason: 'Please upload all the required photos and documents before submitting.', missing_docs: missingDocs } };
+    if (docs.some(d => d.expires_on && d.expires_on < todayStr())) return { status: 200, json: { ok: false, reason: 'One of your documents has expired. Please upload a valid one.' } };
     const up = await supaFetch(`vehicles?id=eq.${v.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'submitted', submitted_at: new Date().toISOString(), review_note: null }) });
     if (!up.ok) throw new Error(await up.text());
     await recordVehicleStatus(v.id, v.status, 'submitted', claims.id, claims.role, null);
@@ -710,6 +957,72 @@ async function handleTransport(req, body) {
     const del = await supaFetch(`vehicles?id=eq.${own.vehicle.id}&status=eq.draft`, { method: 'DELETE' });
     if (!del.ok) throw new Error(await del.text());
     await logAudit(claims.id, claims.role, 'vehicle.delete', 'vehicles', own.vehicle.id, {});
+    return { status: 200, json: { ok: true } };
+  }
+
+
+  // ── Phase 4: photos and documents (owner side) ──
+  if (action === 'doc-upload') {
+    const own = await ownedVehicle(uid, body.vehicle_id);
+    if (!own) return { status: 404, json: { ok: false, reason: 'Vehicle not found.' } };
+    const vehicle = own.vehicle;
+    if (!DOC_UPLOAD_STATUSES.includes(vehicle.status)) return { status: 403, json: { ok: false, reason: 'This vehicle is with NoaMark for review. Files can be changed when NoaMark asks for a correction or more documents.' } };
+    const kind = String(body.kind || '');
+    if (![...PHOTO_KINDS, ...DOC_KINDS].includes(kind)) return { status: 400, json: { ok: false, reason: 'Unknown file type.' } };
+    const b64 = String(body.data || '');
+    if (!b64 || b64.length > 4400000) return { status: 200, json: { ok: false, reason: 'The file is too large. The limit is 3 MB.' } };
+    const buf = Buffer.from(b64, 'base64');
+    if (!buf.length || buf.length > MAX_FILE_BYTES) return { status: 200, json: { ok: false, reason: 'The file is too large. The limit is 3 MB.' } };
+    const mime = sniffMime(buf); // judged by the file's real content, never by its name or the type the browser claims
+    if (!mime) return { status: 200, json: { ok: false, reason: 'Please upload a JPG or PNG image, or a PDF.' } };
+    if (PHOTO_KINDS.includes(kind) && mime === 'application/pdf') return { status: 200, json: { ok: false, reason: 'Photos must be JPG or PNG images.' } };
+    let expires = null;
+    if (EXPIRY_KINDS.includes(kind)) {
+      expires = String(body.expires_on || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(expires) || isNaN(Date.parse(expires))) return { status: 200, json: { ok: false, reason: 'Please enter the expiry date of this document.' } };
+      if (expires < todayStr()) return { status: 200, json: { ok: false, reason: 'This document has already expired. Please upload a valid one.' } };
+    }
+    const path = `vehicles/${vehicle.id}/${kind}-${crypto.randomUUID()}.${EXT[mime]}`;
+    await storagePut(path, buf, mime);
+    let old = null;
+    if (kind !== 'other_evidence') {
+      const er = await supaFetch(`vehicle_documents?vehicle_id=eq.${vehicle.id}&kind=eq.${kind}&select=id,storage_path&limit=1`);
+      old = er.ok ? (await er.json())[0] : null;
+      if (old) await supaFetch(`vehicle_documents?id=eq.${old.id}`, { method: 'DELETE', prefer: 'return=minimal' });
+    }
+    const ins = await supaFetch('vehicle_documents', { method: 'POST', body: JSON.stringify({ vehicle_id: vehicle.id, kind, storage_path: path, mime_type: mime, size_bytes: buf.length, expires_on: expires, status: 'uploaded', uploaded_by: String(claims.id) }) });
+    if (!ins.ok) { await storageRemove(path); throw new Error(await ins.text()); }
+    if (old) await storageRemove(old.storage_path);
+    const doc = (await ins.json())[0];
+    await logAudit(claims.id, claims.role, 'document.upload', 'vehicle_documents', doc.id, { vehicle_id: vehicle.id, kind });
+    return { status: 200, json: { ok: true, document: { id: doc.id, kind: doc.kind, mime_type: doc.mime_type, size_bytes: doc.size_bytes, expires_on: doc.expires_on, status: doc.status } } };
+  }
+
+  if (action === 'doc-list') {
+    const own = await ownedVehicle(uid, body.vehicle_id);
+    if (!own) return { status: 404, json: { ok: false, reason: 'Vehicle not found.' } };
+    const r = await supaFetch(`vehicle_documents?vehicle_id=eq.${own.vehicle.id}&select=id,kind,mime_type,size_bytes,expires_on,status,review_note,created_at&order=created_at.asc`);
+    if (r.status === 404) return NOT_SET_UP;
+    if (!r.ok) throw new Error(await r.text());
+    const documents = await r.json();
+    const have = new Set(documents.map(d => d.kind));
+    const need = [...REQUIRED_DOC_KINDS];
+    if (own.vehicle.operating_licence_required) need.push('operating_licence');
+    return { status: 200, json: { ok: true, documents, required: need, missing: need.filter(k => !have.has(k)), editable: DOC_UPLOAD_STATUSES.includes(own.vehicle.status) } };
+  }
+
+  if (action === 'doc-url' || action === 'doc-delete') {
+    if (!UUID_RE.test(String(body.id || ''))) return { status: 400, json: { ok: false, reason: 'Missing or invalid id' } };
+    const dr = await supaFetch(`vehicle_documents?id=eq.${body.id}&select=*&limit=1`);
+    if (!dr.ok) throw new Error(await dr.text());
+    const doc = (await dr.json())[0];
+    const own = doc ? await ownedVehicle(uid, doc.vehicle_id) : null;
+    if (!own) return { status: 404, json: { ok: false, reason: 'File not found.' } };
+    if (action === 'doc-url') return { status: 200, json: { ok: true, url: await storageSign(doc.storage_path, 300) } };
+    if (!DOC_UPLOAD_STATUSES.includes(own.vehicle.status)) return { status: 403, json: { ok: false, reason: 'Files cannot be removed while NoaMark is reviewing the vehicle.' } };
+    await supaFetch(`vehicle_documents?id=eq.${doc.id}`, { method: 'DELETE', prefer: 'return=minimal' });
+    await storageRemove(doc.storage_path);
+    await logAudit(claims.id, claims.role, 'document.delete', 'vehicle_documents', doc.id, { vehicle_id: doc.vehicle_id, kind: doc.kind });
     return { status: 200, json: { ok: true } };
   }
 
